@@ -67,8 +67,8 @@ private:
 	// Unique list label, e.g. "Cube_2##2" (text before "##" is shown, the whole string is the ImGui ID)
 	static std::string GetObjectLabel(const EObjectType& InObjectType, size_t InIndex);
 
-	int32_t SelectedObject = 0;
-	int32_t SelectedLight = 0;
+	inline static int32_t SelectedObject = 0;
+	inline static int32_t SelectedLight = 0;
 
 	// Current gizmo settings (the gizmo itself is not enabled yet, see Run())
 	EGizmoOperation GizmoOperation = EGizmoOperation::Translate;

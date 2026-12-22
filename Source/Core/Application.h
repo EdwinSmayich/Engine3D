@@ -47,6 +47,9 @@ public:
 	[[nodiscard]] bool Initialize(const std::string& InWindowName, int32_t InWidth, int32_t InHeight);
 	void Run();
 	void Shutdown();
+	
+	std::vector<FObject>& GetSceneObject() { return Objects; }
+	std::vector<FLight>& GetSceneLights() { return Lights; }
 
 	FRenderSettings& GetRenderSettings()
 	{

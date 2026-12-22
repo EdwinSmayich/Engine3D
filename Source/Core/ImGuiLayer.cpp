@@ -136,18 +136,18 @@ void FImGuiLayer::BuildUi(FApplication& InApplication, FCamera& InCamera)
 
 		// Object editors are shown only for a valid selection.
 		// The reference is taken AFTER add/remove above, so it can't be invalidated by the vector changing
-		if (SelectedObject >= 0 && SelectedObject < static_cast<int32_t>(InApplication.Objects.size()))
+		if (SelectedObject >= 0 && SelectedObject < static_cast<int32_t>(InApplication.GetSceneObject().size()))
 		{
-			FObject& SelectedObj = InRenderView.Objects[static_cast<size_t>(SelectedObject)];
+			FObject& Object = InApplication.GetSceneObject()[static_cast<size_t>(SelectedObject)];
 
 			ImGui::Separator();
-			ImGuiTransformObject(SelectedObj);
+			ImGuiTransformObject(Object);
 		}
-		if (InRenderView.SelectedLight >= 0
-			&& InRenderView.SelectedLight < static_cast<int32_t>(InRenderView.Lights.size()))
+		if (SelectedLight >= 0
+			&& SelectedLight < static_cast<int32_t>(InApplication.GetSceneLights().size()))
 		{
-			FLight& SelectedLight = InRenderView.Lights[static_cast<size_t>(InRenderView.SelectedLight)];
-			LightEditor(SelectedLight);
+			FLight& Light = InApplication.GetSceneLights()[static_cast<size_t>(SelectedLight)];
+			LightEditor(Light);
 		}
 	}
 	ImGui::EndChild();
@@ -290,35 +290,35 @@ void FImGuiLayer::DrawObjects(FApplication& InApplication)
 			// 3-column grid, each cell is one selectable object
 			if (ImGui::BeginTable("SortTable", 3, ImGuiTableFlags_BordersInnerH))
 			{
-				for (size_t Index = 0; Index < InRenderView.Objects.size(); ++Index)
+				for (size_t Index = 0; Index < InApplication.GetSceneObject().size(); ++Index)
 				{
-					const FObject& Object = InRenderView.Objects[Index];
+					const FObject& Object = InApplication.GetSceneObject()[Index];
 
 					ImGui::TableNextColumn();
 
-					const bool bIsSelected = (InRenderView.SelectedObject == static_cast<int32_t>(Index));
+					const bool bIsSelected = (SelectedObject == static_cast<int32_t>(Index));
 					const std::string Label = GetObjectLabel(Object.ObjectType, Index);
 
 					// Clicking an item makes it the selected object
 					if (ImGui::Selectable(Label.c_str(), bIsSelected, 0, ImVec2(80.0f, 0.0f)))
 					{
-						InRenderView.SelectedObject = static_cast<int32_t>(Index);
+						SelectedObject = static_cast<int32_t>(Index);
 					}
 				}
 
-				for (size_t Index = 0; Index < InRenderView.Lights.size(); ++Index)
+				for (size_t Index = 0; Index < InApplication.GetSceneLights().size(); ++Index)
 				{
-					const FLight& Light = InRenderView.Lights[Index];
+					const FLight& Light = InApplication.GetSceneLights()[Index];
 
 					ImGui::TableNextColumn();
 
-					const bool bIsSelected = (InRenderView.SelectedLight == static_cast<int32_t>(Index));
+					const bool bIsSelected = (SelectedLight == static_cast<int32_t>(Index));
 					const std::string Label = GetObjectLabel(Light.Type, Index);
 
 					// Clicking an item makes it the selected object
 					if (ImGui::Selectable(Label.c_str(), bIsSelected, 0, ImVec2(80.0f, 0.0f)))
 					{
-						InRenderView.SelectedObject = static_cast<int32_t>(Index);
+						SelectedLight = static_cast<int32_t>(Index);
 					}
 				}
 				ImGui::EndTable();
@@ -333,23 +333,23 @@ void FImGuiLayer::AddObjectOnScene(FApplication& InApplication)
 	ImGui::Separator();
 
 	// New objects spawn 10 units in front of the camera so they are immediately visible
-	const glm::vec3 CameraPos = InRenderView.ViewPosition;
-	const glm::vec3 CameraForwardVector = InRenderView.ViewFrontVector;
+	const glm::vec3 CameraPos = InApplication.ViewPosition;
+	const glm::vec3 CameraForwardVector = InApplication.ViewFrontVector;
 	const glm::vec3 SpawnObjectPos = CameraPos + CameraForwardVector * 10.0f;
 
 	// NOTE: positional aggregate init - it depends on the field order of FSceneObject,
 	// so adding / reordering fields there will silently break these lines
 	if (ImGui::Button("Add Light"))
 	{
-		InRenderView.Lights.push_back({ { SpawnObjectPos } });
-		InRenderView.SelectedLight = static_cast<int32_t>(InRenderView.Lights.size()) - 1; // Select a new one
+		InApplication.GetSceneLights().push_back({ { SpawnObjectPos } });
+		SelectedLight = static_cast<int32_t>(InApplication.GetSceneLights().size()) - 1; // Select a new one
 	}
 
 	ImGui::SameLine();
 	if (ImGui::Button("Add Cube"))
 	{
-		InRenderView.Objects.push_back({ { SpawnObjectPos } });
-		InRenderView.SelectedObject = static_cast<int32_t>(InRenderView.Objects.size()) - 1; // Select a new one
+		InApplication.GetSceneObject().push_back({ { SpawnObjectPos } });
+		SelectedObject = static_cast<int32_t>(InApplication.GetSceneObject().size()) - 1; // Select a new one
 	}
 }
 
@@ -359,30 +359,30 @@ void FImGuiLayer::RemoveObjectOnScene(FApplication& InApplication)
 	ImGui::SameLine();
 
 	// The last remaining object can't be removed (button is greyed out)
-	ImGui::BeginDisabled(InRenderView.Objects.size() <= 1);
+	ImGui::BeginDisabled(InApplication.GetSceneObject().size() <= 1);
 	if (ImGui::Button("Remove Object"))
 	{
-		if (InRenderView.SelectedObject >= 0
-			&& InRenderView.SelectedObject < static_cast<int32_t>(InRenderView.Objects.size()))
+		if (SelectedObject >= 0
+			&& SelectedObject < static_cast<int32_t>(InApplication.GetSceneObject().size()))
 		{
-			InRenderView.Objects.erase(InRenderView.Objects.begin() + InRenderView.SelectedObject);
+			InApplication.GetSceneObject().erase(InApplication.GetSceneObject().begin() + SelectedObject);
 
 			// If the last element was removed, move the selection back to the new last one
-			if (InRenderView.SelectedObject >= static_cast<int32_t>(InRenderView.Objects.size()))
+			if (SelectedObject >= static_cast<int32_t>(InApplication.GetSceneObject().size()))
 			{
-				InRenderView.SelectedObject = static_cast<int32_t>(InRenderView.Objects.size()) - 1;
+				SelectedObject = static_cast<int32_t>(InApplication.GetSceneObject().size()) - 1;
 			}
 		}
 
-		if (InRenderView.SelectedLight >= 0
-			&& InRenderView.SelectedLight < static_cast<int32_t>(InRenderView.Lights.size()))
+		if (SelectedLight >= 0
+			&& SelectedLight < static_cast<int32_t>(InApplication.GetSceneLights().size()))
 		{
-			InRenderView.Lights.erase(InRenderView.Lights.begin() + InRenderView.SelectedLight);
+			InApplication.GetSceneLights().erase(InApplication.GetSceneLights().begin() + SelectedLight);
 
 			// If the last element was removed, move the selection back to the new last one
-			if (InRenderView.SelectedLight >= static_cast<int32_t>(InRenderView.Lights.size()))
+			if (SelectedLight >= static_cast<int32_t>(InApplication.GetSceneLights().size()))
 			{
-				InRenderView.SelectedLight = static_cast<int32_t>(InRenderView.Lights.size()) - 1;
+				SelectedLight = static_cast<int32_t>(InApplication.GetSceneLights().size()) - 1;
 			}
 		}
 	}
