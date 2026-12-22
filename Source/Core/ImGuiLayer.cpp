@@ -40,7 +40,7 @@ bool FImGuiLayer::Initialize(GLFWwindow* InWindow)
 	return true;
 }
 
-void FImGuiLayer::Run(FRenderView& InRenderView, FCamera& InCamera)
+void FImGuiLayer::Run(FApplication& InApplication, FCamera& InCamera)
 {
 	// 1. Start of a new frame
 	ImGui_ImplOpenGL3_NewFrame();
@@ -49,7 +49,7 @@ void FImGuiLayer::Run(FRenderView& InRenderView, FCamera& InCamera)
 	ImGuizmo::BeginFrame();
 
 	// 2. Building the UI
-	BuildUi(InRenderView, InCamera);
+	BuildUi(InApplication, InCamera);
 
 	// 3. Frame completion and rendering in OpenGL
 	ImGui::Render();
@@ -115,7 +115,7 @@ void FImGuiLayer::Shutdown()
 	bInitialized = false;
 }
 
-void FImGuiLayer::BuildUi(FRenderView& InRenderView, FCamera& InCamera)
+void FImGuiLayer::BuildUi(FApplication& InApplication, FCamera& InCamera)
 {
 	ImGui::Begin("Settings");
 	ImGui::Text("FPS %.1f", static_cast<double>(ImGui::GetIO().Framerate));
@@ -124,22 +124,21 @@ void FImGuiLayer::BuildUi(FRenderView& InRenderView, FCamera& InCamera)
 	// Note: EndChild() must be called even if BeginChild() returned false
 	if (ImGui::BeginChild("Settings Content", ImVec2(0.0f, -25.0f)))
 	{
-		ImGuiRenderSettings(InRenderView.RenderSettings);
+		ImGuiRenderSettings(InApplication.GetRenderSettings());
 
 		ImGui::Separator();
 		ImGuiCamera(InCamera);
 
 		ImGui::Separator();
-		DrawObjects(InRenderView);
-		AddObjectOnScene(InRenderView);
-		RemoveObjectOnScene(InRenderView);
+		DrawObjects(InApplication);
+		AddObjectOnScene(InApplication);
+		RemoveObjectOnScene(InApplication);
 
 		// Object editors are shown only for a valid selection.
 		// The reference is taken AFTER add/remove above, so it can't be invalidated by the vector changing
-		if (InRenderView.SelectedObject >= 0
-			&& InRenderView.SelectedObject < static_cast<int32_t>(InRenderView.Objects.size()))
+		if (SelectedObject >= 0 && SelectedObject < static_cast<int32_t>(InApplication.Objects.size()))
 		{
-			FObject& SelectedObj = InRenderView.Objects[static_cast<size_t>(InRenderView.SelectedObject)];
+			FObject& SelectedObj = InRenderView.Objects[static_cast<size_t>(SelectedObject)];
 
 			ImGui::Separator();
 			ImGuiTransformObject(SelectedObj);
@@ -281,7 +280,7 @@ void FImGuiLayer::LightEditor(FLight& InLight)
 	}
 }
 
-void FImGuiLayer::DrawObjects(FRenderView& InRenderView)
+void FImGuiLayer::DrawObjects(FApplication& InApplication)
 {
 	if (ImGui::CollapsingHeader("Scene Objects", ImGuiTreeNodeFlags_DefaultOpen))
 	{
@@ -329,7 +328,7 @@ void FImGuiLayer::DrawObjects(FRenderView& InRenderView)
 	}
 }
 
-void FImGuiLayer::AddObjectOnScene(FRenderView& InRenderView)
+void FImGuiLayer::AddObjectOnScene(FApplication& InApplication)
 {
 	ImGui::Separator();
 
@@ -354,7 +353,7 @@ void FImGuiLayer::AddObjectOnScene(FRenderView& InRenderView)
 	}
 }
 
-void FImGuiLayer::RemoveObjectOnScene(FRenderView& InRenderView)
+void FImGuiLayer::RemoveObjectOnScene(FApplication& InApplication)
 {
 	// Puts the button on the same row as "Add Light" / "Add Cube" (relies on being called right after AddObjectOnScene)
 	ImGui::SameLine();

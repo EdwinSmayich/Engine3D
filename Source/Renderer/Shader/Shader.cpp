@@ -79,7 +79,7 @@ FShader& FShader::operator=(FShader&& InOther) noexcept
 	{
 		if (ID != 0)
 		{
-			glDeleteProgram(1, &ID);
+			glDeleteProgram(ID);
 		}
 
 		ID = InOther.ID;

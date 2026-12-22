@@ -46,7 +46,7 @@ bool FApplication::Initialize(const std::string& InWindowName, const int32_t InW
 		return false;
 	}
 
-	RenderView.Objects = {
+	Objects = {
 		// Cubes
 		{ { glm::vec3(-5.0f, 0.0f, -3.0f) }, 1.0f, EObjectType::Cube },
 		{ { glm::vec3(6.0f, 2.0f, 1.0f) }, 1.0f, EObjectType::Cube },
@@ -54,9 +54,9 @@ bool FApplication::Initialize(const std::string& InWindowName, const int32_t InW
 		//{ { glm::vec3(-4.5f, -4.2f, -2.5f) }, {}, 1.0f, {}, EObjectType::Model }
 	};
 
-	RenderView.Lights = { // Lights
-						  { { glm::vec3(-5.0f, 0.0f, 0.0f) } },
-						  { { glm::vec3(6.0f, 2.0f, 4.0f) } }
+	Lights = { // Lights
+			   { { glm::vec3(-5.0f, 0.0f, 0.0f) } },
+			   { { glm::vec3(6.0f, 2.0f, 4.0f) } }
 	};
 
 	int32_t FbWidth = 0;
@@ -79,7 +79,7 @@ void FApplication::Run()
 
 		InputUpdate(DeltaTime);
 
-		for (const FLight& Light : RenderView.Lights)
+		for (const FLight& Light : Lights)
 		{
 			Renderer.Submit(
 				Renderer.GetShaderID(),
@@ -88,7 +88,7 @@ void FApplication::Run()
 				Light.Transform.GetMatrix());
 		}
 
-		for (const FObject& Object : RenderView.Objects)
+		for (const FObject& Object : Objects)
 		{
 			Renderer.Submit(
 				Renderer.GetShaderID(),
@@ -99,7 +99,7 @@ void FApplication::Run()
 
 		Renderer.RenderFrame(BuildRenderView());
 
-		ImGuiLayer.Run(RenderView, Context.MainCamera);
+		ImGuiLayer.Run(*this, Context.MainCamera);
 
 		glfwSwapBuffers(Window.GetWindowPtr());
 	}
@@ -259,8 +259,8 @@ void FApplication::Run()
 
 void FApplication::Shutdown()
 {
-	RenderView.Objects.clear();
-	RenderView.Lights.clear();
+	Objects.clear();
+	Lights.clear();
 
 	ImGuiLayer.Shutdown();
 	Renderer.Shutdown();
@@ -288,17 +288,27 @@ void FApplication::InputUpdate(const float InDeltaTime)
 	}
 }
 
-FRenderView& FApplication::BuildRenderView()
+FRenderView FApplication::BuildRenderView()
 {
+	FRenderView RenderView;
 	RenderView.Projection = Context.MainCamera.GetProjectionMatrix(Window.GetAspectRatio());
 	RenderView.View = Context.MainCamera.GetViewMatrix();
 	RenderView.ViewPosition = Context.MainCamera.GetTransform().Position;
 	RenderView.ViewFrontVector = Context.MainCamera.GetTransform().GetFrontVector();
+	RenderView.RenderSettings = RenderSettings;
 
-	for (size_t Index = 0; Index < RenderView.Lights.size(); ++Index)
+	// There is no point in using this
+	for (const FLight& Light : Lights)
 	{
-		RenderView.Lights[Index] = MakeRenderLight(RenderView.Lights[Index]);
+		RenderView.Lights.push_back(MakeRenderLight(Light));
 	}
+	for (const FObject& Object : Objects)
+	{
+		RenderView.Objects.push_back(Object);
+	}
+
+	RenderView.ObjectCount = Objects.size();
+	RenderView.LightCount = Lights.size();
 
 	return RenderView;
 }

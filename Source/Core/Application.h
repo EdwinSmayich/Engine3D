@@ -9,6 +9,8 @@
 #include "Input/Input.h"
 #include "SceneObject.h"
 
+#define MAX_LIGHTS = 16;
+
 struct FRenderSettings
 {
 	float BackgroundColor[3] = { 0.1f, 0.1f, 0.1f };
@@ -20,8 +22,8 @@ struct FRenderView
 {
 	std::vector<FObject> Objects;
 	std::vector<FLight> Lights;
-	int32_t SelectedObject = 0;
-	int32_t SelectedLight = 0;
+	size_t ObjectCount = 0;
+	size_t LightCount = 0;
 
 	glm::mat4 Projection = { 1.0f };
 	glm::mat4 View = { 1.0f };
@@ -46,12 +48,18 @@ public:
 	void Run();
 	void Shutdown();
 
+	FRenderSettings& GetRenderSettings()
+	{
+		return RenderSettings;
+	}
+
 private:
 	inline void InputUpdate(float InDeltaTime);
-	inline FRenderView& BuildRenderView();
+	inline FRenderView BuildRenderView();
 	static inline FLight MakeRenderLight(const FLight& InLight);
 
-	FRenderView RenderView;
+	std::vector<FObject> Objects;
+	std::vector<FLight> Lights;
 
 	FGlfwLibrary GlfwContext;
 	FWindow Window;
@@ -59,4 +67,6 @@ private:
 	FAppContext Context;
 	FRenderer Renderer;
 	FImGuiLayer ImGuiLayer;
+
+	FRenderSettings RenderSettings;
 };

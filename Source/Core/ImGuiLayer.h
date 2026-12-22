@@ -2,9 +2,9 @@
 #include <cstdint>
 #include <string>
 
+class FApplication;
 enum class EObjectType : uint8_t;
 struct FLight;
-struct FRenderView;
 struct FRenderSettings;
 struct FObject;
 using GLFWwindow = struct GLFWwindow;
@@ -41,7 +41,7 @@ public:
 
 	// Builds and renders one frame of UI.
 	// Call once per frame AFTER the scene has been drawn, so the UI ends up on top.
-	void Run(FRenderView& InRenderView, FCamera& InCamera);
+	void Run(FApplication& InApplication, FCamera& InCamera);
 
 	// Shuts the backends down and destroys the context.
 	// Call before the window / OpenGL context is destroyed.
@@ -49,16 +49,16 @@ public:
 
 private:
 	// Top-level "Settings" window; composes all the panels below
-	void BuildUi(FRenderView& InRenderView, FCamera& InCamera);
+	void BuildUi(FApplication& InApplication, FCamera& InCamera);
 
 	// --- Selected object panels ---
 	void ImGuiTransformObject(FObject& InObject);
 	static void LightEditor(FLight& InLight);
 
 	// --- Scene panels ---
-	static void DrawObjects(FRenderView& InRenderView);
-	static void AddObjectOnScene(FRenderView& InRenderView);
-	static void RemoveObjectOnScene(FRenderView& InRenderView);
+	static void DrawObjects(FApplication& InApplication);
+	static void AddObjectOnScene(FApplication& InApplication);
+	static void RemoveObjectOnScene(FApplication& InApplication);
 
 	// --- Global settings panels ---
 	static void ImGuiRenderSettings(FRenderSettings& InRenderSettings);
@@ -66,6 +66,9 @@ private:
 
 	// Unique list label, e.g. "Cube_2##2" (text before "##" is shown, the whole string is the ImGui ID)
 	static std::string GetObjectLabel(const EObjectType& InObjectType, size_t InIndex);
+
+	int32_t SelectedObject = 0;
+	int32_t SelectedLight = 0;
 
 	// Current gizmo settings (the gizmo itself is not enabled yet, see Run())
 	EGizmoOperation GizmoOperation = EGizmoOperation::Translate;

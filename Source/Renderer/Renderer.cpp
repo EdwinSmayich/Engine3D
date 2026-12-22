@@ -147,10 +147,7 @@ void FRenderer::RenderFrame(const FRenderView& InRenderView)
 			Shader.SetVec3("uViewPos", InRenderView.ViewPosition);
 			Shader.SetFloat("uAmbientStrength", InRenderView.RenderSettings.AmbientStrength);
 
-			int32_t LightCount = InRenderView.Lights.size();
-			LightCount = glm::clamp(LightCount, 0, 16);
-			
-			for (size_t LightIndex = 0; LightIndex < LightCount; ++LightIndex)
+			for (size_t LightIndex = 0; LightIndex < InRenderView.LightCount; ++LightIndex)
 			{
 				const auto& [Transform, Color, Constant, Linear, Quadratic, InnerCutoff, OuterCutoff, Type, LightingType] =
 					InRenderView.Lights[LightIndex];
@@ -167,7 +164,7 @@ void FRenderer::RenderFrame(const FRenderView& InRenderView)
 				Shader.SetInt(Base + ".LightingType", static_cast<int>(LightingType));
 			}
 
-			Shader.SetInt("uLightCount", LightCount);
+			Shader.SetInt("uLightCount", InRenderView.LightCount);
 		}
 
 		if (Item.MaterialID != CurrentMaterial)
