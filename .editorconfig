@@ -1,0 +1,83 @@
+root = true
+
+[Source/**.{h,hpp,inl,cpp,cxx,cc}]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = tab
+tab_width = 4
+indent_size = 4
+max_line_length = 120
+
+# Rider checks the name style. clang-tidy also checks the type and scope.
+resharper_cpp_inconsistent_naming_highlighting = error
+
+# Rider 2026.1 | C++ inspections
+resharper_cpp_clang_tidy_clang_diagnostic_conversion_highlighting = warning
+resharper_cpp_clang_tidy_clang_diagnostic_dangling_highlighting = warning
+resharper_cpp_clang_tidy_clang_diagnostic_float_equal_highlighting = warning
+resharper_cpp_clang_tidy_clang_diagnostic_shadow_highlighting = warning
+resharper_cpp_clang_tidy_clang_diagnostic_unreachable_code_highlighting = warning
+resharper_cpp_clang_tidy_clang_diagnostic_unused_private_field_highlighting = warning
+resharper_cpp_clang_tidy_clang_analyzer_optin_performance_padding_highlighting = error
+resharper_cpp_clang_tidy_clang_analyzer_optin_core_enum_cast_out_of_range_highlighting = warning
+resharper_cpp_clang_tidy_clang_analyzer_optin_cplusplus_uninitialized_object_highlighting = warning
+resharper_cpp_clang_tidy_clang_analyzer_optin_cplusplus_virtual_call_highlighting = warning
+resharper_cpp_clang_tidy_clang_analyzer_optin_mpi_mpi_checker_highlighting = warning
+resharper_cpp_clang_tidy_clang_analyzer_optin_osx_cocoa_localizability_empty_localization_context_checker_highlighting = warning
+resharper_cpp_clang_tidy_clang_analyzer_optin_osx_cocoa_localizability_non_localized_string_checker_highlighting = warning
+resharper_cpp_clang_tidy_clang_analyzer_optin_osx_os_object_c_style_cast_highlighting = warning
+resharper_cpp_clang_tidy_clang_analyzer_optin_performance_gcd_antipattern_highlighting = warning
+resharper_cpp_clang_tidy_clang_analyzer_optin_portability_unix_api_highlighting = warning
+resharper_cpp_clang_tidy_clang_analyzer_optin_taint_generic_taint_highlighting = warning
+resharper_cpp_clang_tidy_clang_analyzer_optin_taint_tainted_alloc_highlighting = warning
+resharper_cpp_clang_tidy_clang_analyzer_optin_taint_tainted_div_highlighting = warning
+resharper_cpp_clang_tidy_clang_analyzer_optin_taint_taint_propagation_highlighting = warning
+resharper_cpp_clang_tidy_clang_diagnostic_ms_bitfield_padding_highlighting = none
+resharper_cpp_clang_tidy_clang_diagnostic_padded_bitfield_highlighting = none
+resharper_cpp_clang_tidy_clang_diagnostic_padded_highlighting = none
+resharper_cpp_enforce_for_statement_braces_highlighting = warning
+resharper_cpp_enforce_if_statement_braces_highlighting = warning
+resharper_cpp_enforce_while_statement_braces_highlighting = warning
+resharper_cpp_member_function_may_be_const_highlighting = hint
+
+# Keep Rider's built-in formatter aligned with .clang-format.
+resharper_cpp_indent_size = 4
+resharper_cpp_tab_width = 4
+resharper_cpp_max_line_length = 120
+resharper_cpp_anonymous_method_declaration_braces = next_line
+resharper_cpp_case_block_braces = next_line
+resharper_cpp_invocable_declaration_braces = next_line
+resharper_cpp_other_braces = next_line
+resharper_cpp_type_declaration_braces = next_line
+resharper_cpp_new_line_before_catch = true
+resharper_cpp_new_line_before_else = true
+resharper_namespace_declaration_braces = next_line
+resharper_namespace_indentation = none
+resharper_new_line_before_while = false
+resharper_formatter_tags_enabled = true
+resharper_formatter_off_tag = clang-format off
+resharper_formatter_on_tag = clang-format on
+
+[{CMakeLists.txt,cmake/**.cmake,cmake/**.in}]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+
+[{CMakePresets.json,CMakeUserPresets.json,.clang-format,.clang-tidy}]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+
+[Assets/Shaders/**]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = tab
+indent_size = 4
+tab_width = 4

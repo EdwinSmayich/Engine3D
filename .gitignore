@@ -1,5 +1,6 @@
 # Build output
 build/
+Build/
 out/
 cmake-build-*/
 
@@ -20,9 +21,8 @@ obj/
 *.user
 *.suo
 
-# Assimp is cloned rather than vendored - it is far too large to track here.
-# See the README for the clone command.
-ThirdParty/assimp/
+# Assimp is a separate checkout.
+/External/assimp/
 Assets/Models/
 
 # OS
