@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <string>
 
+struct FScene;
 class FApplication;
 enum class EObjectType : uint8_t;
 struct FLight;
@@ -41,7 +42,7 @@ public:
 
 	// Builds and renders one frame of UI.
 	// Call once per frame AFTER the scene has been drawn, so the UI ends up on top.
-	void Run(FApplication& InApplication, FCamera& InCamera);
+	void Run(FScene& InScene, FRenderSettings& InRenderSettings);
 
 	// Shuts the backends down and destroys the context.
 	// Call before the window / OpenGL context is destroyed.
@@ -49,30 +50,32 @@ public:
 
 private:
 	// Top-level "Settings" window; composes all the panels below
-	void BuildUi(FApplication& InApplication, FCamera& InCamera);
+	void BuildUi(FScene& InScene, FRenderSettings& InRenderSettings);
 
 	// --- Selected object panels ---
 	void ImGuiTransformObject(FObject& InObject);
-	static void LightEditor(FLight& InLight);
+	void LightEditor(FLight& InLight);
 
 	// --- Scene panels ---
-	static void DrawObjects(FApplication& InApplication);
-	static void AddObjectOnScene(FApplication& InApplication);
-	static void RemoveObjectOnScene(FApplication& InApplication);
+	void DrawObjects(const FScene& InScene);
+	void AddObjectOnScene(FScene& InScene);
+	void RemoveObjectOnScene(FScene& InScene);
 
 	// --- Global settings panels ---
-	static void ImGuiRenderSettings(FRenderSettings& InRenderSettings);
-	static void ImGuiCamera(FCamera& InCamera);
+	void ImGuiRenderSettings(FRenderSettings& InRenderSettings);
+	void ImGuiCamera(FCamera& InCamera);
 
 	// Unique list label, e.g. "Cube_2##2" (text before "##" is shown, the whole string is the ImGui ID)
 	static std::string GetObjectLabel(const EObjectType& InObjectType, size_t InIndex);
 
-	inline static int32_t SelectedObject = 0;
-	inline static int32_t SelectedLight = 0;
+	int32_t SelectedObject = 0;
+	//inline static int32_t SelectedLight = 0;
 
 	// Current gizmo settings (the gizmo itself is not enabled yet, see Run())
 	EGizmoOperation GizmoOperation = EGizmoOperation::Translate;
 	EGizmoMode GizmoMode = EGizmoMode::World;
+
+	bool bDraggingObject = false; // Status: "I'm dragging it right now"
 
 	bool bInitialized = false;
 };

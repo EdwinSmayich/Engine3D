@@ -4,7 +4,7 @@
 #include <string>
 #include <glm/vec2.hpp>
 
-struct FAppContext;
+struct FScene;
 
 struct FWindow
 {
@@ -14,12 +14,11 @@ struct FWindow
 	FWindow& operator=(const FWindow&) = delete;
 
 	[[nodiscard]] bool CreateWindow(const std::string& InWindowName, int32_t InWidth, int32_t InHeight);
-	void MakeContextCurrent(FAppContext* InContext) const;
+	void MakeContextCurrent() const;
 	[[nodiscard]] bool GladLoadGl() const;
 	void Shutdown();
 
-	//static const void* BufferOffset(size_t InBytes);
-	static void FrameBufferSizeCallback(GLFWwindow* /*Window*/, int32_t InWidth, int32_t InHeight);
+	static void FrameBufferSizeCallback(GLFWwindow* InWindow, int32_t InWidth, int32_t InHeight);
 
 	[[nodiscard]] int32_t GetWidth() const
 	{

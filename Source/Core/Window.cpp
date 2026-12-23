@@ -18,16 +18,17 @@ bool FWindow::CreateWindow(const std::string& InWindowName, const int32_t InWidt
 		return false;
 	}
 
-	glfwSetFramebufferSizeCallback(Window, FrameBufferSizeCallback);
+	glfwSetWindowUserPointer(Window, this);
+	glfwGetFramebufferSize(Window, &WidthScreen, &HeightScreen);
+	//glfwSetFramebufferSizeCallback(Window, FrameBufferSizeCallback);
 	WidthScreen = InWidth;
 	HeightScreen = InHeight;
 	return true;
 }
 
-void FWindow::MakeContextCurrent(FAppContext* InContext) const
+void FWindow::MakeContextCurrent() const
 {
 	glfwMakeContextCurrent(Window);
-	glfwSetWindowUserPointer(Window, InContext);
 }
 
 bool FWindow::GladLoadGl() const
@@ -50,13 +51,10 @@ void FWindow::Shutdown()
 	}
 }
 
-// TODO Check refactoring here
-/*const void* FWindow::BufferOffset(const size_t InBytes)
+void FWindow::FrameBufferSizeCallback(GLFWwindow* InWindow, const int32_t InWidth, const int32_t InHeight)
 {
-	return reinterpret_cast<void*>(InBytes);
-}*/
-
-void FWindow::FrameBufferSizeCallback(GLFWwindow* /*Window*/, const int32_t InWidth, const int32_t InHeight)
-{
+	auto* Self = static_cast<FWindow*>(glfwGetWindowUserPointer(InWindow));
+	Self->WidthScreen = InWidth;
+	Self->HeightScreen = InHeight;
 	glViewport(0, 0, InWidth, InHeight);
 }

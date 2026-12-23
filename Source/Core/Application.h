@@ -2,14 +2,11 @@
 // GLAD must be included BEFORE GLFW - it provides the OpenGL headers.
 #include "GlfwContext.h"
 #include "Window.h"
-#include "AppContext.h"
+#include "Scene.h"
 #include "Renderer/Renderer.h"
 #include "ImGuiLayer.h"
 #include "Light.h"
 #include "Input/Input.h"
-#include "SceneObject.h"
-
-#define MAX_LIGHTS = 16;
 
 struct FRenderSettings
 {
@@ -20,15 +17,11 @@ struct FRenderSettings
 
 struct FRenderView
 {
-	std::vector<FObject> Objects;
 	std::vector<FLight> Lights;
-	size_t ObjectCount = 0;
-	size_t LightCount = 0;
 
 	glm::mat4 Projection = { 1.0f };
 	glm::mat4 View = { 1.0f };
 	glm::vec3 ViewPosition = { 0.0f, 0.0f, 0.0f };
-	glm::vec3 ViewFrontVector = { 0.0f, 0.0f, -1.0f };
 	FRenderSettings RenderSettings;
 };
 
@@ -36,7 +29,7 @@ class FApplication
 {
 public:
 	FApplication() = default;
-	~FApplication();
+	~FApplication() = default;
 
 	FApplication(const FApplication&) = delete;
 	FApplication& operator=(const FApplication&) = delete;
@@ -47,9 +40,6 @@ public:
 	[[nodiscard]] bool Initialize(const std::string& InWindowName, int32_t InWidth, int32_t InHeight);
 	void Run();
 	void Shutdown();
-	
-	std::vector<FObject>& GetSceneObject() { return Objects; }
-	std::vector<FLight>& GetSceneLights() { return Lights; }
 
 	FRenderSettings& GetRenderSettings()
 	{
@@ -59,17 +49,15 @@ public:
 private:
 	inline void InputUpdate(float InDeltaTime);
 	inline FRenderView BuildRenderView();
-	static inline FLight MakeRenderLight(const FLight& InLight);
-
-	std::vector<FObject> Objects;
-	std::vector<FLight> Lights;
 
 	FGlfwLibrary GlfwContext;
 	FWindow Window;
 	FInput Input;
-	FAppContext Context;
+	FScene Scene;
 	FRenderer Renderer;
 	FImGuiLayer ImGuiLayer;
 
 	FRenderSettings RenderSettings;
+
+	bool bCursorModeActive = false; // false means that the mouse is hidden (we're controlling the camera)
 };

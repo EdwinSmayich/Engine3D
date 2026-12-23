@@ -2,11 +2,11 @@
 
 #include "Core/Application.h"
 #include "Core/Materials.h"
-#include "Core/SceneObject.h"
 #include "Shader/Shader.h"
 #include "Texture/LoadTexture.h"
-
 #include <algorithm>
+
+constexpr uint32_t Max_Lights = 16;
 
 bool FRenderer::Initialize()
 {
@@ -93,8 +93,10 @@ bool FRenderer::Initialize()
 		Shutdown();
 		return false;
 	}
-	//CreateShader(SHADER_DIR "LightCube.vert", SHADER_DIR "LightCube.frag");
-	//CreateMesh(Vertices, Indices, {});
+
+	// Lightning
+	//LitLightID = CreateShader(SHADER_DIR "LightCube.vert", SHADER_DIR "LightCube.frag");
+	//LitShaderID = CreateMesh(Vertices, Indices, {});
 
 	glEnable(GL_DEPTH_TEST);
 	return true;
@@ -132,6 +134,10 @@ void FRenderer::RenderFrame(const FRenderView& InRenderView)
 	uint16_t CurrentMaterial = UINT16_MAX;
 	uint16_t CurrentMesh = UINT16_MAX;
 
+	auto& [Lights, Projection, View, ViewPosition, RenderSettings] = InRenderView;
+	uint32_t LightCount = static_cast<uint32_t>(Lights.size());
+	LightCount = glm::min(LightCount, Max_Lights);
+
 	for (const auto& Item : DrawList)
 	{
 		if (Item.ShaderID != CurrentShader)
@@ -141,16 +147,17 @@ void FRenderer::RenderFrame(const FRenderView& InRenderView)
 			CurrentMesh = UINT16_MAX;
 
 			FShader& Shader = Shaders[CurrentShader];
-			Shader.Use();
-			Shader.SetMat4("uProjection", InRenderView.Projection);
-			Shader.SetMat4("uView", InRenderView.View);
-			Shader.SetVec3("uViewPos", InRenderView.ViewPosition);
-			Shader.SetFloat("uAmbientStrength", InRenderView.RenderSettings.AmbientStrength);
 
-			for (size_t LightIndex = 0; LightIndex < InRenderView.LightCount; ++LightIndex)
+			Shader.Use();
+			Shader.SetMat4("uProjection", Projection);
+			Shader.SetMat4("uView", View);
+			Shader.SetVec3("uViewPos", ViewPosition);
+			Shader.SetFloat("uAmbientStrength", RenderSettings.AmbientStrength);
+
+			for (uint32_t LightIndex = 0; LightIndex < LightCount; ++LightIndex)
 			{
 				const auto& [Transform, Color, Constant, Linear, Quadratic, InnerCutoff, OuterCutoff, Type, LightingType] =
-					InRenderView.Lights[LightIndex];
+					Lights[LightIndex];
 
 				const std::string Base = "uLights[" + std::to_string(LightIndex) + "]";
 				Shader.SetVec3(Base + ".Position", Transform.Position);
@@ -164,7 +171,7 @@ void FRenderer::RenderFrame(const FRenderView& InRenderView)
 				Shader.SetInt(Base + ".LightingType", static_cast<int>(LightingType));
 			}
 
-			Shader.SetInt("uLightCount", InRenderView.LightCount);
+			Shader.SetInt("uLightCount", LightCount);
 		}
 
 		if (Item.MaterialID != CurrentMaterial)

@@ -2,11 +2,6 @@
 #include <imgui.h>
 #include "SceneObject.h"
 
-FApplication::~FApplication()
-{
-	Shutdown();
-}
-
 bool FApplication::Initialize(const std::string& InWindowName, const int32_t InWidth, const int32_t InHeight)
 {
 	if (!GlfwContext.Initialize())
@@ -19,7 +14,7 @@ bool FApplication::Initialize(const std::string& InWindowName, const int32_t InW
 		return false;
 	}
 
-	Window.MakeContextCurrent(&Context);
+	Window.MakeContextCurrent();
 
 	if (!Window.GladLoadGl())
 	{
@@ -33,7 +28,7 @@ bool FApplication::Initialize(const std::string& InWindowName, const int32_t InW
 	}
 	Input.SetCursorMode(ECursorMode::Disabled);
 
-	//Context.Initialize();
+	Scene.Initialize();
 
 	if (!Renderer.Initialize())
 	{
@@ -45,19 +40,6 @@ bool FApplication::Initialize(const std::string& InWindowName, const int32_t InW
 		Shutdown();
 		return false;
 	}
-
-	Objects = {
-		// Cubes
-		{ { glm::vec3(-5.0f, 0.0f, -3.0f) }, 1.0f, EObjectType::Cube },
-		{ { glm::vec3(6.0f, 2.0f, 1.0f) }, 1.0f, EObjectType::Cube },
-		{ { glm::vec3(2.0f, 2.0f, -3.0f) }, 1.0f, EObjectType::Cube }
-		//{ { glm::vec3(-4.5f, -4.2f, -2.5f) }, {}, 1.0f, {}, EObjectType::Model }
-	};
-
-	Lights = { // Lights
-			   { { glm::vec3(-5.0f, 0.0f, 0.0f) } },
-			   { { glm::vec3(6.0f, 2.0f, 4.0f) } }
-	};
 
 	int32_t FbWidth = 0;
 	int32_t FbHeight = 0;
@@ -79,16 +61,16 @@ void FApplication::Run()
 
 		InputUpdate(DeltaTime);
 
-		for (const FLight& Light : Lights)
+		/*for (const FLight& Light : Lights)
 		{
 			Renderer.Submit(
 				Renderer.GetShaderID(),
 				Renderer.GetEmeraldMaterialID(),
 				Renderer.GetCubeMeshID(),
 				Light.Transform.GetMatrix());
-		}
+		}*/
 
-		for (const FObject& Object : Objects)
+		for (const FObject& Object : Scene.Objects)
 		{
 			Renderer.Submit(
 				Renderer.GetShaderID(),
@@ -99,7 +81,7 @@ void FApplication::Run()
 
 		Renderer.RenderFrame(BuildRenderView());
 
-		ImGuiLayer.Run(*this, Context.MainCamera);
+		ImGuiLayer.Run(Scene, RenderSettings);
 
 		glfwSwapBuffers(Window.GetWindowPtr());
 	}
@@ -259,12 +241,8 @@ void FApplication::Run()
 
 void FApplication::Shutdown()
 {
-	Objects.clear();
-	Lights.clear();
-
 	ImGuiLayer.Shutdown();
 	Renderer.Shutdown();
-	//Context.Shutdown();
 	Window.Shutdown();
 	GlfwContext.Shutdown();
 }
@@ -275,58 +253,26 @@ void FApplication::InputUpdate(const float InDeltaTime)
 	glfwPollEvents();
 	Input.Update();
 
+	if (!bCursorModeActive && !ImGui::GetIO().WantCaptureMouse && !ImGui::GetIO().WantCaptureKeyboard)
+	{
+		Scene.MainCamera.Update(Input, InDeltaTime);
+	}
 	if (Input.WasKeyJustPressed(EKeyType::LeftAlt))
 	{
-		Context.bCursorModeActive = !Context.bCursorModeActive;
-		Context.bDraggingObject = false;
-		const ECursorMode CursorMode = Context.bCursorModeActive ? ECursorMode::Normal : ECursorMode::Disabled;
+		bCursorModeActive = !bCursorModeActive;
+		const ECursorMode CursorMode = bCursorModeActive ? ECursorMode::Normal : ECursorMode::Disabled;
 		Input.SetCursorMode(CursorMode);
-	}
-	if (!Context.bCursorModeActive && !ImGui::GetIO().WantCaptureMouse && !ImGui::GetIO().WantCaptureKeyboard)
-	{
-		Context.MainCamera.Update(Input, InDeltaTime);
 	}
 }
 
 FRenderView FApplication::BuildRenderView()
 {
 	FRenderView RenderView;
-	RenderView.Projection = Context.MainCamera.GetProjectionMatrix(Window.GetAspectRatio());
-	RenderView.View = Context.MainCamera.GetViewMatrix();
-	RenderView.ViewPosition = Context.MainCamera.GetTransform().Position;
-	RenderView.ViewFrontVector = Context.MainCamera.GetTransform().GetFrontVector();
+	RenderView.Lights = Scene.Lights;
+	RenderView.Projection = Scene.MainCamera.GetProjectionMatrix(Window.GetAspectRatio());
+	RenderView.View = Scene.MainCamera.GetViewMatrix();
+	RenderView.ViewPosition = Scene.MainCamera.GetTransform().Position;
 	RenderView.RenderSettings = RenderSettings;
 
-	// There is no point in using this
-	for (const FLight& Light : Lights)
-	{
-		RenderView.Lights.push_back(MakeRenderLight(Light));
-	}
-	for (const FObject& Object : Objects)
-	{
-		RenderView.Objects.push_back(Object);
-	}
-
-	RenderView.ObjectCount = Objects.size();
-	RenderView.LightCount = Lights.size();
-
 	return RenderView;
-}
-
-FLight FApplication::MakeRenderLight(const FLight& InLight)
-{
-	auto& [Transform, Color, Constant, Linear, Quadratic, InnerCutoff, OuterCutoff, Type, LightingType] = InLight;
-
-	FLight Light;
-	Light.Transform = Transform;
-	Light.Color = Color;
-	Light.Constant = Constant;
-	Light.Linear = Linear;
-	Light.Quadratic = Quadratic;
-	Light.InnerCutoff = InnerCutoff;
-	Light.OuterCutoff = OuterCutoff;
-	Light.Type = Type;
-	Light.LightingType = LightingType;
-
-	return Light;
 }

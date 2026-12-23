@@ -29,8 +29,8 @@ set(ENGINE_SOURCES
 
         Source/Core/Application.h
         Source/Core/Application.cpp
-        Source/Core/AppContext.h
-        Source/Core/AppContext.cpp
+        Source/Core/Scene.h
+        Source/Core/Scene.cpp
         Source/Core/Window.h
         Source/Core/Window.cpp
         Source/Core/GlfwContext.h
