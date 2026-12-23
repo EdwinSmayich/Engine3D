@@ -11,7 +11,9 @@ enum class ETextureType : uint8_t
 	None,
 	Diffuse,
 	Specular,
-	Emission
+	Emission,
+
+	Count
 };
 
 struct FVertex

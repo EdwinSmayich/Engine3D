@@ -226,10 +226,12 @@ void FImGuiLayer::LightEditor(FLight& InLight)
 
 	// Type of Lighting
 	// The order must match the ELightType enum: the combo index is cast directly to it
-	constexpr const char* LightTypeNames[] = { "Direction", "Point", "Spot" };
+	constexpr std::array<const char*, 3> LightTypeNames = { "Direction", "Point", "Spot" };
+	
+	assert(static_cast<uint8_t>(InLight.LightingType) < LightTypeNames.size() && "Invalid ELightType");
 
 	int32_t CurrentType = static_cast<int>(InLight.LightingType);
-	if (ImGui::Combo("Type", &CurrentType, LightTypeNames, IM_ARRAYSIZE(LightTypeNames)))
+	if (ImGui::Combo("Type", &CurrentType, LightTypeNames.data(), static_cast<uint8_t>(LightTypeNames.size())))
 	{
 		InLight.LightingType = static_cast<ELightType>(CurrentType);
 	}
@@ -239,7 +241,6 @@ void FImGuiLayer::LightEditor(FLight& InLight)
 	{
 		case ELightType::Directional:
 		{
-			// TODO: There might be a problem in the future
 			ImGui::SliderFloat3("Direction", &InLight.Transform.RotationEuler.x, -1.0f, 1.0f);
 			break;
 		}
@@ -254,8 +255,8 @@ void FImGuiLayer::LightEditor(FLight& InLight)
 		{
 			// Cutoffs are stored as cosines of the angle (cheap to compare in the shader),
 			// but are edited in degrees here
-			float InnerAngle = glm::degrees(glm::acos(InLight.InnerCutoff));
-			float OuterAngle = glm::degrees(glm::acos(InLight.OuterCutoff));
+			float InnerAngle = glm::degrees(glm::acos(glm::clamp(InLight.InnerCutoff, -1.0f, 1.0f)));
+			float OuterAngle = glm::degrees(glm::acos(glm::clamp(InLight.OuterCutoff, -1.0f, 1.0f)));
 
 			// TODO: There might be a problem in the future
 			ImGui::DragFloat3("Direction", &InLight.Transform.RotationEuler.x, 0.01f, -1.0f, 1.0f);
@@ -269,12 +270,7 @@ void FImGuiLayer::LightEditor(FLight& InLight)
 			{
 				InLight.OuterCutoff = glm::cos(glm::radians(glm::max(OuterAngle, InnerAngle)));
 			}
-
 			break;
-		}
-		default:
-		{
-			assert(false && "Unhandled ELightType");
 		}
 	}
 }

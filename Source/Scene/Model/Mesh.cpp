@@ -103,27 +103,19 @@ void FMesh::SetupMesh()
 
 const char* FMesh::GetUniformName(const ETextureType InType)
 {
-	switch (InType)
+	constexpr uint8_t TypeCount = static_cast<uint8_t>(ETextureType::Count);
+	constexpr std::array<const char*, TypeCount> UniformNames = {
+		"", "uMaterial.Diffuse", "uMaterial.Specular", "uMaterial.Emission"
+	};
+
+	static_assert(UniformNames.size() == TypeCount, "UniformNames size mismatch");
+	static_assert(UniformNames.back() != nullptr, "Missing mapping in UniformNames");
+
+	const uint8_t Index = static_cast<uint8_t>(InType);
+	if (Index < static_cast<uint8_t>(UniformNames.size()))
 	{
-		case ETextureType::Diffuse:
-		{
-			return "uMaterial.Diffuse";
-		}
-		case ETextureType::Specular:
-		{
-			return "uMaterial.Specular";
-		}
-		case ETextureType::Emission:
-		{
-			return "uMaterial.Emission";
-		}
-		case ETextureType::None:
-		{
-			return "";
-		}
-		default:
-		{
-			assert(false && "Unhandled ETextureType");
-		}
+		return UniformNames[Index];
 	}
+
+	return "";
 }

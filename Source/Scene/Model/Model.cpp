@@ -10,29 +10,21 @@
 // that aiTextureType stays out of Model.h and the header pulls in no Assimp.
 static aiTextureType ToAssimpType(const ETextureType InType)
 {
-	switch (InType)
+	constexpr uint8_t TypeCount = static_cast<uint8_t>(ETextureType::Count);
+	constexpr std::array<aiTextureType, TypeCount> AiTextureTypeNames = {
+		aiTextureType_NONE, aiTextureType_DIFFUSE, aiTextureType_SPECULAR, aiTextureType_EMISSIVE
+	};
+
+	static_assert(AiTextureTypeNames.size() == TypeCount, "AiTextureTypeNames size mismatch");
+	static_assert(AiTextureTypeNames.back() != aiTextureType_NONE, "Missing mapping in AiTextureTypeNames");
+
+	const uint8_t Index = static_cast<uint8_t>(InType);
+	if (Index < static_cast<uint8_t>(AiTextureTypeNames.size()))
 	{
-		case ETextureType::Diffuse:
-		{
-			return aiTextureType_DIFFUSE;
-		}
-		case ETextureType::Specular:
-		{
-			return aiTextureType_SPECULAR;
-		}
-		case ETextureType::Emission:
-		{
-			return aiTextureType_EMISSIVE;
-		}
-		case ETextureType::None:
-		{
-			return aiTextureType_NONE;
-		}
-		default:
-		{
-			assert(false && "Unhandled ETextureType");
-		}
+		return AiTextureTypeNames[Index];
 	}
+
+	return aiTextureType_NONE;
 }
 
 FModel::FModel(const std::string& InPath)
