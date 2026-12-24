@@ -2,6 +2,7 @@
 #include "Mesh.h"
 #include <string>
 #include <vector>
+#include "Core/Materials.h"
 
 // Assimp types appear only as pointers here, so forward declarations are enough
 // and no translation unit that includes this header has to see the library
@@ -21,7 +22,7 @@ class FModel
 public:
 	explicit FModel(const std::string& InPath);
 
-	void Draw(const FShader& InShader) const;
+	void Draw() const;
 
 private:
 	void LoadModel(const std::string& InPath);

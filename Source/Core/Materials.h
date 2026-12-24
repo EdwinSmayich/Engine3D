@@ -5,13 +5,40 @@
 #include <vector>
 #include <string>
 
-constexpr int NumCubes = 10;
+enum class ETextureType : uint8_t
+{
+	None,
+	Diffuse,
+	Specular,
+	Emission,
+
+	Count
+};
+
+struct FTexture
+{
+	std::string Path;
+	uint32_t Id = 0;
+	ETextureType Type = ETextureType::None;
+};
 
 struct FMaterial
 {
+	uint32_t DiffuseMap = 0;
+	uint32_t SpecularMap = 0;
+	uint32_t EmissionMap = 0;
+
+	glm::vec3 DiffuseColor{ 1.0f };
+	glm::vec3 SpecularColor{ 1.0f };
+	glm::vec3 EmissionColor{ 0.0f };
+	float Shininess = 32.0f;
+};
+
+struct FColorPreset
+{
+	glm::vec3 Ambient;
 	glm::vec3 Diffuse;
 	glm::vec3 Specular;
-	glm::vec3 Emission;
 	float Shininess;
 };
 
@@ -53,7 +80,17 @@ struct FMaterialLibrary
 	FMaterialLibrary(const FMaterial&) = delete;
 	FMaterialLibrary& operator=(const FMaterial&&) = delete;
 
-	[[nodiscard]] const FMaterial& Get(const std::string& InName) const
+	[[nodiscard]] FMaterial MakeMaterial(const FColorPreset& InColorPreset)
+	{
+		FMaterial Material;
+		Material.DiffuseColor = InColorPreset.Diffuse;
+		Material.SpecularColor = InColorPreset.Specular;
+		//Material.EmissionColor = InColorPreset.;
+		Material.Shininess = InColorPreset.Shininess;
+		return Material;
+	}
+
+	[[nodiscard]] const FColorPreset& Get(const std::string& InName) const
 	{
 		return MaterialsMap.at(InName);
 	}
@@ -72,5 +109,5 @@ struct FMaterialLibrary
 	}
 
 private:
-	std::unordered_map<std::string, FMaterial> MaterialsMap;
+	std::unordered_map<std::string, FColorPreset> MaterialsMap;
 };

@@ -30,9 +30,8 @@ public:
 	void Shutdown();
 
 	[[nodiscard]] uint16_t CreateShader(const std::string& InVertexPath, const std::string& InFragmentPath);
-	[[nodiscard]] uint16_t CreateMaterial(const std::string& InName);
-	[[nodiscard]] uint16_t
-	CreateMesh(std::vector<FVertex> InVertices, std::vector<uint32_t> InIndices, std::vector<FTexture> InTextures);
+	[[nodiscard]] uint16_t CreateMaterial(const FMaterial& InMaterial);
+	[[nodiscard]] uint16_t CreateMesh(std::vector<FVertex> InVertices, std::vector<uint32_t> InIndices);
 
 	[[nodiscard]] uint16_t GetShaderID() const
 	{
@@ -44,12 +43,13 @@ public:
 		return CubeMeshID;
 	}
 
-	[[nodiscard]] uint16_t GetEmeraldMaterialID() const
+	[[nodiscard]] uint16_t GetCrateMaterialID() const
 	{
-		return EmeraldMaterialID;
+		return CrateMaterialID;
 	}
 
 private:
+	void BindMaterial(const FShader& InShader, const FMaterial& InMaterial) const;
 	[[nodiscard]] static uint64_t MakeDrawKey(uint16_t InShaderID, uint16_t InMaterialID, uint16_t InMeshID);
 	[[nodiscard]] static FTexture MakeTexture(const char* InPath, ETextureType InType);
 
@@ -67,5 +67,6 @@ private:
 	static constexpr uint16_t InvalidID = UINT16_MAX;
 	uint16_t LitShaderID = 0;
 	uint16_t CubeMeshID = 0;
-	uint16_t EmeraldMaterialID = 0;
+	uint16_t CrateMaterialID = 0;
+	uint32_t WhiteTexture = 0;
 };

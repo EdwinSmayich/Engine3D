@@ -1,11 +1,9 @@
 #include "Mesh.h"
 #include <glad/gl.h>
-#include "Renderer/Shader/Shader.h"
 
-FMesh::FMesh(std::vector<FVertex> InVertices, std::vector<uint32_t> InIndices, std::vector<FTexture> InTextures)
+FMesh::FMesh(std::vector<FVertex> InVertices, std::vector<uint32_t> InIndices)
 	: Vertices(std::move(InVertices))
 	, Indices(std::move(InIndices))
-	, Textures(std::move(InTextures))
 {
 	SetupMesh();
 }
@@ -13,7 +11,6 @@ FMesh::FMesh(std::vector<FVertex> InVertices, std::vector<uint32_t> InIndices, s
 FMesh::FMesh(FMesh&& InOther) noexcept
 	: Vertices(std::move(InOther.Vertices))
 	, Indices(std::move(InOther.Indices))
-	, Textures(std::move(InOther.Textures))
 	, Vao(InOther.Vao)
 	, Vbo(InOther.Vbo)
 	, Ebo(InOther.Ebo)
@@ -33,7 +30,6 @@ FMesh& FMesh::operator=(FMesh&& InOther) noexcept
 
 		Vertices = std::move(InOther.Vertices);
 		Indices = std::move(InOther.Indices);
-		Textures = std::move(InOther.Textures);
 
 		Vao = InOther.Vao;
 		Vbo = InOther.Vbo;
@@ -54,17 +50,8 @@ FMesh::~FMesh()
 	glDeleteBuffers(1, &Ebo);
 }
 
-void FMesh::Draw(const FShader& InShader) const
+void FMesh::Draw() const
 {
-	for (size_t Unit = 0; Unit < Textures.size(); ++Unit)
-	{
-		glActiveTexture(GL_TEXTURE0 + static_cast<GLenum>(Unit));
-		glBindTexture(GL_TEXTURE_2D, Textures[Unit].Id);
-		InShader.SetInt(GetUniformName(Textures[Unit].Type), static_cast<GLint>(Unit));
-	}
-
-	glActiveTexture(GL_TEXTURE0);
-
 	// Draw mesh
 	glBindVertexArray(Vao);
 	glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(Indices.size()), GL_UNSIGNED_INT, nullptr);
@@ -99,23 +86,4 @@ void FMesh::SetupMesh()
 	glVertexArrayAttribBinding(Vao, 2, 0);
 
 	glBindVertexArray(0);
-}
-
-const char* FMesh::GetUniformName(const ETextureType InType)
-{
-	constexpr uint8_t TypeCount = static_cast<uint8_t>(ETextureType::Count);
-	constexpr std::array<const char*, TypeCount> UniformNames = {
-		"", "uMaterial.Diffuse", "uMaterial.Specular", "uMaterial.Emission"
-	};
-
-	static_assert(UniformNames.size() == TypeCount, "UniformNames size mismatch");
-	static_assert(UniformNames.back() != nullptr, "Missing mapping in UniformNames");
-
-	const uint8_t Index = static_cast<uint8_t>(InType);
-	if (Index < static_cast<uint8_t>(UniformNames.size()))
-	{
-		return UniformNames[Index];
-	}
-
-	return "";
 }

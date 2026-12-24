@@ -32,11 +32,11 @@ FModel::FModel(const std::string& InPath)
 	LoadModel(InPath);
 }
 
-void FModel::Draw(const FShader& InShader) const
+void FModel::Draw() const
 {
 	for (const FMesh& Mesh : Meshes)
 	{
-		Mesh.Draw(InShader);
+		Mesh.Draw();
 	}
 }
 
@@ -148,7 +148,7 @@ FMesh FModel::ProcessMesh(const aiMesh* InMesh, const aiScene* InScene)
 
 	// The Mesh constructor takes its vectors by value so that it can claim them,
 	// which only pays off if they are handed over rather than passed as lvalues
-	return FMesh(std::move(Vertices), std::move(Indices), std::move(Textures));
+	return FMesh(std::move(Vertices), std::move(Indices));
 }
 
 std::vector<FTexture> FModel::LoadMaterialTextures(const aiMaterial* InMaterial, ETextureType InType)

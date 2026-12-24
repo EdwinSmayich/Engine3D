@@ -74,7 +74,7 @@ void FApplication::Run()
 		{
 			Renderer.Submit(
 				Renderer.GetShaderID(),
-				Renderer.GetEmeraldMaterialID(),
+				Renderer.GetCrateMaterialID(),
 				Renderer.GetCubeMeshID(),
 				Object.Transform.GetMatrix());
 		}

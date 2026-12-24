@@ -1,9 +1,13 @@
 #version 460 core
+layout(binding = 0) uniform sampler2D uDiffuseMap;
+layout(binding = 1) uniform sampler2D uSpecularMap;
+layout(binding = 2) uniform sampler2D uEmissionMap;
+
 struct Material
 {
-    sampler2D Diffuse;
-    sampler2D Specular;
-    sampler2D Emission;
+    vec3 DiffuseColor;
+    vec3 SpecularColor;
+    vec3 EmissionColor;
     float Shininess;
 };
 
@@ -49,7 +53,7 @@ void main()
     vec3 ViewDir = normalize(uViewPos - FragPos);
     
                   // Ambient 
-    vec3 Result = uAmbientStrength * texture(uMaterial.Diffuse, TexCoords).rgb;
+    vec3 Result = uAmbientStrength * texture(uDiffuseMap, TexCoords).rgb * uMaterial.DiffuseColor;
     
     for (int i = 0; i < uLightCount; ++i)
     {
@@ -72,7 +76,10 @@ void main()
                 }
         }
     }
-
+    
+    // Emission
+    Result += texture(uEmissionMap, TexCoords).rgb * uMaterial.EmissionColor;
+    
     FragColor = vec4(Result, 1.0f);
 }
 
@@ -81,12 +88,12 @@ vec3 CalculateDirLight(Light InLight, vec3 InNorm, vec3 InFragPos, vec3 InViewDi
     // Diffuse
     vec3 LightDir = normalize(-InLight.Direction);
     float Diff = max(dot(InNorm, LightDir), 0.0f);
-    vec3 Diffuse = InLight.Color * (Diff * texture(uMaterial.Diffuse, TexCoords).rgb);
+    vec3 Diffuse = InLight.Color * (Diff * texture(uDiffuseMap, TexCoords).rgb * uMaterial.DiffuseColor);
 
     // Specular and Shininess
     vec3 ReflectDir = reflect(-LightDir, InNorm);
     float Spec = pow(max(dot(InViewDir, ReflectDir), 0.0f), uMaterial.Shininess);
-    vec3 Specular = InLight.Color * (Spec * texture(uMaterial.Specular, TexCoords).rgb);
+    vec3 Specular = InLight.Color * (Spec * texture(uSpecularMap, TexCoords).rgb * uMaterial.SpecularColor);
 
     // Return final color
     return (Diffuse + Specular);
@@ -97,12 +104,12 @@ vec3 CalculatePointLight(Light InLight, vec3 InNorm, vec3 InFragPos, vec3 InView
     // Diffuse
     vec3 LightDir = normalize(InLight.Position - InFragPos);
     float Diff = max(dot(InNorm, LightDir), 0.0f);
-    vec3 Diffuse = InLight.Color * (Diff * texture(uMaterial.Diffuse, TexCoords).rgb);
+    vec3 Diffuse = InLight.Color * (Diff * texture(uDiffuseMap, TexCoords).rgb * uMaterial.DiffuseColor);
 
     // Specular and Shininess
     vec3 ReflectDir = reflect(-LightDir, InNorm);
     float Spec = pow(max(dot(InViewDir, ReflectDir), 0.0f), uMaterial.Shininess);
-    vec3 Specular = InLight.Color * (Spec * texture(uMaterial.Specular, TexCoords).rgb);
+    vec3 Specular = InLight.Color * (Spec * texture(uSpecularMap, TexCoords).rgb * uMaterial.SpecularColor);
 
     // Attenuation
     float Distance = length(InLight.Position - InFragPos);
@@ -122,12 +129,12 @@ vec3 CalculateSpotLight(Light InLight, vec3 InNorm, vec3 InFragPos, vec3 InViewD
     // Diffuse
     vec3 LightDir = normalize(InLight.Position - InFragPos);
     float Diff = max(dot(InNorm, LightDir), 0.0f);
-    vec3 Diffuse = InLight.Color * (Diff * texture(uMaterial.Diffuse, TexCoords).rgb);
+    vec3 Diffuse = InLight.Color * (Diff * texture(uDiffuseMap, TexCoords).rgb * uMaterial.DiffuseColor);
 
     // Specular and Shininess
     vec3 ReflectDir = reflect(-LightDir, InNorm);
     float Spec = pow(max(dot(InViewDir, ReflectDir), 0.0f), uMaterial.Shininess);
-    vec3 Specular = InLight.Color * (Spec * texture(uMaterial.Specular, TexCoords).rgb);
+    vec3 Specular = InLight.Color * (Spec * texture(uSpecularMap, TexCoords).rgb * uMaterial.SpecularColor);
 
     // Attenuation
     float Distance = length(InLight.Position - InFragPos);

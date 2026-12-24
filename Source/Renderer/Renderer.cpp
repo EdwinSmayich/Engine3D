@@ -6,7 +6,7 @@
 #include "Texture/LoadTexture.h"
 #include <algorithm>
 
-constexpr uint32_t Max_Lights = 16;
+constexpr uint32_t MaxLights = 16;
 
 bool FRenderer::Initialize()
 {
@@ -71,23 +71,48 @@ bool FRenderer::Initialize()
 		16,18,19,  20,22,23
 	};
 	// clang-format on
-	Textures = { MakeTexture(TEXTURE_DIR "Container2.png", ETextureType::Diffuse),
-				 MakeTexture(TEXTURE_DIR "Container2_Specular.png", ETextureType::Specular),
-				 MakeTexture(TEXTURE_DIR "Matrix.jpg", ETextureType::Emission) };
 
+	// Shader
 	LitShaderID = CreateShader(SHADER_DIR "4.6.Shader.vert", SHADER_DIR "4.6.Shader.frag");
 	if (LitShaderID == InvalidID)
 	{
 		Shutdown();
 		return false;
 	}
-	EmeraldMaterialID = CreateMaterial("Emerald");
-	if (EmeraldMaterialID == InvalidID)
+
+	// Material
+	glCreateTextures(GL_TEXTURE_2D, 1, &WhiteTexture);
+	glTextureStorage2D(WhiteTexture, 1, GL_RGBA8, 1, 1);
+	constexpr std::array<uint8_t, 4> White = { 255, 255, 255, 255 };
+	glTextureSubImage2D(WhiteTexture, 0, 0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, White.data());
+
+	const FTexture DiffuseTexture = MakeTexture(TEXTURE_DIR "Container2.png", ETextureType::Diffuse);
+	const FTexture SpecularTexture = MakeTexture(TEXTURE_DIR "Container2_Specular.png", ETextureType::Specular);
+	const FTexture EmissionTexture = MakeTexture(TEXTURE_DIR "Matrix.jpg", ETextureType::Emission);
+
+	/*Textures.push_back(DiffuseTexture);
+	Textures.push_back(SpecularTexture);
+	Textures.push_back(EmissionTexture);*/
+
+	FMaterial Crate;
+	Crate.DiffuseMap = DiffuseTexture.Id;
+	Crate.SpecularMap = SpecularTexture.Id;
+	Crate.EmissionMap = EmissionTexture.Id;
+	
+	Crate.DiffuseColor = glm::vec3(1.0f, 1.0f, 1.0f);
+	Crate.SpecularColor = glm::vec3(1.0f);
+	Crate.EmissionColor = glm::vec3(0.0f);
+	Crate.Shininess = 128.0f;
+	CrateMaterialID = CreateMaterial(Crate);
+
+	if (CrateMaterialID == InvalidID)
 	{
 		Shutdown();
 		return false;
 	}
-	CubeMeshID = CreateMesh(Vertices, Indices, Textures);
+
+	// Mesh
+	CubeMeshID = CreateMesh(Vertices, Indices);
 	if (CubeMeshID == InvalidID)
 	{
 		Shutdown();
@@ -134,9 +159,7 @@ void FRenderer::RenderFrame(const FRenderView& InRenderView)
 	uint16_t CurrentMaterial = UINT16_MAX;
 	uint16_t CurrentMesh = UINT16_MAX;
 
-	auto& [Lights, Projection, View, ViewPosition, RenderSettings] = InRenderView;
-	uint32_t LightCount = static_cast<uint32_t>(Lights.size());
-	LightCount = glm::min(LightCount, Max_Lights);
+	const uint32_t LightCount = glm::min(static_cast<uint32_t>(InRenderView.Lights.size()), MaxLights);
 
 	for (const auto& Item : DrawList)
 	{
@@ -146,18 +169,18 @@ void FRenderer::RenderFrame(const FRenderView& InRenderView)
 			CurrentMaterial = UINT16_MAX;
 			CurrentMesh = UINT16_MAX;
 
-			FShader& Shader = Shaders[CurrentShader];
+			const FShader& Shader = Shaders[CurrentShader];
 
 			Shader.Use();
-			Shader.SetMat4("uProjection", Projection);
-			Shader.SetMat4("uView", View);
-			Shader.SetVec3("uViewPos", ViewPosition);
-			Shader.SetFloat("uAmbientStrength", RenderSettings.AmbientStrength);
+			Shader.SetMat4("uProjection", InRenderView.Projection);
+			Shader.SetMat4("uView", InRenderView.View);
+			Shader.SetVec3("uViewPos", InRenderView.ViewPosition);
+			Shader.SetFloat("uAmbientStrength", InRenderView.RenderSettings.AmbientStrength);
 
 			for (uint32_t LightIndex = 0; LightIndex < LightCount; ++LightIndex)
 			{
 				const auto& [Transform, Color, Constant, Linear, Quadratic, InnerCutoff, OuterCutoff, Type, LightingType] =
-					Lights[LightIndex];
+					InRenderView.Lights[LightIndex];
 
 				const std::string Base = "uLights[" + std::to_string(LightIndex) + "]";
 				Shader.SetVec3(Base + ".Position", Transform.Position);
@@ -171,19 +194,12 @@ void FRenderer::RenderFrame(const FRenderView& InRenderView)
 				Shader.SetInt(Base + ".LightingType", static_cast<int>(LightingType));
 			}
 
-			Shader.SetInt("uLightCount", LightCount);
+			Shader.SetInt("uLightCount", static_cast<int32_t>(LightCount));
 		}
-
 		if (Item.MaterialID != CurrentMaterial)
 		{
 			CurrentMaterial = Item.MaterialID;
-			FShader& Shader = Shaders[CurrentShader];
-			const auto& [Diffuse, Specular, Emission, Shininess] = Materials[CurrentMaterial];
-
-			Shader.SetVec3("uMaterial.Diffuse", Diffuse);
-			Shader.SetVec3("uMaterial.Specular", Specular);
-			Shader.SetVec3("uMaterial.Emission", Emission);
-			Shader.SetFloat("uMaterial.Shininess", Shininess);
+			BindMaterial(Shaders[CurrentShader], Materials[CurrentMaterial]);
 		}
 		if (Item.MeshID != CurrentMesh)
 		{
@@ -193,7 +209,7 @@ void FRenderer::RenderFrame(const FRenderView& InRenderView)
 		Shaders[CurrentShader].SetMat4("uModel", Item.Model);
 		Shaders[CurrentShader].SetMat3("uNormalMatrix", glm::mat3(glm::transpose(glm::inverse(Item.Model))));
 
-		Meshes[CurrentMesh].Draw(Shaders[CurrentShader]);
+		Meshes[CurrentMesh].Draw();
 	}
 
 	DrawList.clear();
@@ -206,6 +222,8 @@ void FRenderer::Shutdown()
 		glDeleteTextures(1, &Texture.Id);
 	}
 
+	glDeleteTextures(1, &WhiteTexture);
+	
 	DrawList.clear();
 	Shaders.clear();
 	Meshes.clear();
@@ -222,17 +240,28 @@ uint16_t FRenderer::CreateShader(const std::string& InVertexPath, const std::str
 	return static_cast<uint16_t>(Shaders.size() - 1);
 }
 
-uint16_t FRenderer::CreateMaterial(const std::string& InName)
+uint16_t FRenderer::CreateMaterial(const FMaterial& InMaterial)
 {
-	Materials.emplace_back(MaterialLibrary.Get(InName));
+	Materials.emplace_back(InMaterial);
 	return static_cast<uint16_t>(Materials.size() - 1);
 }
 
-uint16_t FRenderer::CreateMesh(
-	std::vector<FVertex> InVertices, std::vector<uint32_t> InIndices, std::vector<FTexture> InTextures)
+uint16_t FRenderer::CreateMesh(std::vector<FVertex> InVertices, std::vector<uint32_t> InIndices)
 {
-	Meshes.emplace_back(std::move(InVertices), std::move(InIndices), std::move(InTextures));
+	Meshes.emplace_back(std::move(InVertices), std::move(InIndices));
 	return static_cast<uint16_t>(Meshes.size() - 1);
+}
+
+void FRenderer::BindMaterial(const FShader& InShader, const FMaterial& InMaterial) const
+{
+	glBindTextureUnit(0, InMaterial.DiffuseMap != 0 ? InMaterial.DiffuseMap : WhiteTexture);
+	glBindTextureUnit(1, InMaterial.SpecularMap != 0 ? InMaterial.SpecularMap : WhiteTexture);
+	glBindTextureUnit(2, InMaterial.EmissionMap != 0 ? InMaterial.EmissionMap : WhiteTexture);
+
+	InShader.SetVec3("uMaterial.DiffuseColor", InMaterial.DiffuseColor);
+	InShader.SetVec3("uMaterial.SpecularColor", InMaterial.SpecularColor);
+	InShader.SetVec3("uMaterial.EmissionColor", InMaterial.EmissionColor);
+	InShader.SetFloat("uMaterial.Shininess", InMaterial.Shininess);
 }
 
 uint64_t FRenderer::MakeDrawKey(const uint16_t InShaderID, const uint16_t InMaterialID, const uint16_t InMeshID)
