@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Engine3D · Source checks</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1117;--panel:#151a22;--line:#2c3440;--faint:#a0adbf;--text:#e9edf4;--mint:#79e1ce;--gold:#ffca76;--red:#ff8e93;--mono:"Cascadia Code","JetBrains Mono",Consolas,monospace}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:15px/1.55 "Segoe UI",system-ui,sans-serif;margin:0}
+header{border-bottom:1px solid var(--line);background:#11151c}
+nav,main{width:min(1080px,92%);margin:auto}
+nav,.heading,.brand,.toolbar,.tabs,.status,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+nav{min-height:70px;padding:14px 0}
+.brand{font-size:18px;font-weight:650;letter-spacing:-.5px}
+.brand svg{color:var(--mint)}
+.meta{font:13px var(--mono);color:var(--faint);margin-left:auto}
+.env{border:1px solid #394450;padding:3px 8px;border-radius:5px;font:12px var(--mono);color:#bccada}
+.heading{margin:36px 0 22px;justify-content:space-between}
+h1{font-size:clamp(26px,4vw,36px);letter-spacing:-1.1px;line-height:1.15;margin:0}
+.status{font-weight:600;font-size:14px;color:var(--mint);gap:8px}
+.status:before{content:"";background:currentColor;width:8px;height:8px;border-radius:50%}
+.failed,.error .sev{color:var(--red)}
+.review,.warning .sev{color:var(--gold)}
+.toolbar{justify-content:space-between;margin-bottom:18px}
+.tabs{gap:4px}
+button,input{font:inherit;color:inherit;border-radius:7px;font-size:14px}
+button{cursor:pointer;background:none;padding:7px 12px;border:1px solid transparent;color:var(--faint)}
+button[aria-pressed=true]{background:#242e3a;border-color:#364556;color:var(--text)}
+button:hover{color:white;background:#202734}
+button b{font:13px var(--mono);margin-left:6px}
+input{border:1px solid #394350;background:#11161e;padding:9px 12px;width:min(290px,100%)}
+input::placeholder{color:#93a2b4}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+#results{border-radius:12px;border:1px solid var(--line);overflow:hidden;background:var(--panel)}
+.issue{border-bottom:1px solid var(--line)}
+.issue:last-child{border:0}
+summary{position:relative;padding:18px 22px;list-style:none;display:grid;grid-template-columns:94px minmax(0,1fr) 18px;align-items:baseline;gap:5px 12px;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary:hover,details[open] summary{background:#19212c}
+.sev{font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.7px;grid-row:1}
+.sev:before{content:"";display:inline-block;background:currentColor;border-radius:2px;width:4px;height:10px;margin-right:8px;vertical-align:-.5px}
+code,pre{font-family:var(--mono);font-size:13px}
+.where{color:#b4cff6;overflow-wrap:anywhere}
+.arrow{width:8px;height:8px;border:solid #9bacbe;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);justify-self:center;align-self:center}
+details[open] .arrow{transform:rotate(225deg)}
+.what,.rule{grid-column:2/3;overflow-wrap:anywhere}
+.what{font-size:16px}
+.rule{color:var(--faint);font-size:12px}
+.rule:empty{display:none}
+.extra{padding:0 22px 22px;background:#19212c}
+.hint{margin:0 0 15px 106px;padding:0 10px 0 15px;border-left:2px solid var(--mint);color:#ceeee7}
+pre{color:#c0cde0;background:#0c1016;padding:18px;margin:0;line-height:1.65;border-radius:7px;overflow:auto;tab-size:4;white-space:pre-wrap;overflow-wrap:anywhere}
+a{color:#99d9fa;text-underline-offset:3px}
+footer{font-size:13px;color:var(--faint);margin:22px 0 40px}
+#total{margin-right:auto}
+#empty{text-align:center;padding:40px 10px;color:var(--faint)}
+@media(max-width:650px){
+  nav{gap:9px}.meta{width:100%;margin:0;font-size:12px}
+  .heading{margin:26px 0 20px}
+  input{width:100%}.tabs{width:100%;gap:1px;justify-content:space-between}
+  button{padding:6px 7px;font-size:13px}button b{margin-left:3px}
+  summary{padding:16px;grid-template-columns:minmax(0,1fr) 15px}
+  .sev,.where,.what,.rule{grid-column:1/2}.arrow{grid-column:2/3;grid-row:1}
+  .hint{margin-left:0}.extra{padding:0 15px 15px}#total{width:100%}
+}
+</style>
+</head>
+<body>
+<header><nav>
+<span class="brand"><svg width="27" height="27" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.75" aria-hidden="true"><path d="m14 2 11 6v12l-11 6-11-6V8Zm0 24V14L3 8m11 6 11-6M8.5 5l11 6v6"/></svg>Engine3D</span>
+<span class="env">@profile_html@</span><span class="meta">@stamp@</span>
+</nav></header>
+<main>
+<div class="heading"><h1>Source checks</h1><div class="status @status@">@state@</div></div>
+<div class="toolbar">
+<div class="tabs" role="group" aria-label="Severity">
+<button data-filter="all" aria-pressed="true">All <b id="all"></b></button>
+<button data-filter="error" aria-pressed="false">Errors <b>@errors@</b></button>
+<button data-filter="warning" aria-pressed="false">Warnings <b>@warnings@</b></button>
+</div>
+<input id="search" type="search" placeholder="Find a file, message or check" aria-label="Find a file, message or check">
+</div>
+<section id="results" aria-label="Diagnostics">
+@cards@
+<div id="empty" hidden></div>
+</section>
+<footer><span id="total" aria-live="polite"></span>Original output @files@</footer>
+</main>
+<script>
+const cards = Array.from(document.querySelectorAll('.issue'));
+for (const card of cards) {
+  const id = card.querySelector('.rule').textContent;
+  const rule = /^(bugprone|cppcoreguidelines|misc|modernize|performance|readability|google)-([a-z0-9-]+)$/.exec(id);
+  if (!rule) continue;
+  const link = document.createElement('a');
+  link.href = 'https://clang.llvm.org/extra/clang-tidy/checks/'+rule[1]+'/'+rule[2]+'.html';
+  link.textContent = 'LLVM documentation for '+id+' ↗';
+  link.target = '_blank';
+  link.rel = 'noreferrer';
+  link.style.cssText = 'display:inline-block;margin-top:12px;font-size:13px;overflow-wrap:anywhere';
+  card.querySelector('.extra').append(link);
+}
+const buttons = document.querySelectorAll('[data-filter]');
+const search = document.querySelector('#search');
+const empty = document.querySelector('#empty');
+const texts = cards.map(c => c.textContent.toLowerCase());
+document.querySelector('#all').textContent = cards.length;
+let selected = 'all';
+function update() {
+  const query = search.value.trim().toLowerCase();
+  let found = 0;
+  cards.forEach((card,i) => {
+    card.hidden = !(selected === 'all' || card.classList.contains(selected)) || !texts[i].includes(query);
+    if (!card.hidden) found++;
+  });
+  empty.hidden = found > 0;
+  empty.textContent = cards.length ? 'No matches. Try another search or filter.' :
+      document.querySelector('.failed') ? 'The tool could not finish. Check the original output below.' : 'No diagnostics from the selected checks.';
+  document.querySelector('#total').textContent = cards.length ? found+' of '+cards.length+' shown. Select a row for details.' : 'Engine3D';
+}
+buttons.forEach(button => button.addEventListener('click', () => {
+  selected = button.dataset.filter;
+  buttons.forEach(b => b.setAttribute('aria-pressed',b===button));
+  update();
+}));
+search.addEventListener('input',update);
+update();
+</script>
+</body>
+</html>

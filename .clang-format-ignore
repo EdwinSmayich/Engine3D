@@ -1,0 +1,5 @@
+External/**
+Build/**
+build/**
+cmake-build-*/**
+out/**
