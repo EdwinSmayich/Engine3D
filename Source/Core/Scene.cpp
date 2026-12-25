@@ -8,9 +8,6 @@ void FScene::Initialize()
 
 void FScene::ResetToDefaultScene()
 {
-	Objects.clear();
-	Lights.clear();
-
 	Objects = {
 		// Cubes
 		{ { glm::vec3(-5.0f, 0.0f, -3.0f) }, 1.0f, EObjectType::Cube },

@@ -75,7 +75,7 @@ private:
 	EGizmoOperation GizmoOperation = EGizmoOperation::Translate;
 	EGizmoMode GizmoMode = EGizmoMode::World;
 
-	bool bDraggingObject = false; // Status: "I'm dragging it right now"
+	//bool bDraggingObject = false; // Status: "I'm dragging it right now"
 
 	bool bInitialized = false;
 };

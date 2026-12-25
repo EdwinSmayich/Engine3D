@@ -20,9 +20,11 @@ bool FWindow::CreateWindow(const std::string& InWindowName, const int32_t InWidt
 
 	glfwSetWindowUserPointer(Window, this);
 	glfwGetFramebufferSize(Window, &WidthScreen, &HeightScreen);
-	//glfwSetFramebufferSizeCallback(Window, FrameBufferSizeCallback);
+	glfwSetFramebufferSizeCallback(Window, FrameBufferSizeCallback);
+
 	WidthScreen = InWidth;
 	HeightScreen = InHeight;
+
 	return true;
 }
 

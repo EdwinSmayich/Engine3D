@@ -227,11 +227,11 @@ void FImGuiLayer::LightEditor(FLight& InLight)
 	// Type of Lighting
 	// The order must match the ELightType enum: the combo index is cast directly to it
 	constexpr std::array<const char*, 3> LightTypeNames = { "Direction", "Point", "Spot" };
-	
+
 	assert(static_cast<uint8_t>(InLight.LightingType) < LightTypeNames.size() && "Invalid ELightType");
 
 	int32_t CurrentType = static_cast<int>(InLight.LightingType);
-	if (ImGui::Combo("Type", &CurrentType, LightTypeNames.data(), static_cast<uint8_t>(LightTypeNames.size())))
+	if (ImGui::Combo("Type", &CurrentType, LightTypeNames.data(), LightTypeNames.size()))
 	{
 		InLight.LightingType = static_cast<ELightType>(CurrentType);
 	}
