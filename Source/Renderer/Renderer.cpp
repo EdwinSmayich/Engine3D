@@ -90,19 +90,15 @@ bool FRenderer::Initialize()
 	const FTexture SpecularTexture = MakeTexture(TEXTURE_DIR "Container2_Specular.png", ETextureType::Specular);
 	const FTexture EmissionTexture = MakeTexture(TEXTURE_DIR "Matrix.jpg", ETextureType::Emission);
 
-	/*Textures.push_back(DiffuseTexture);
-	Textures.push_back(SpecularTexture);
-	Textures.push_back(EmissionTexture);*/
-
-	FMaterial Crate;
+	FMaterial Crate = MaterialLibrary.MakeMaterial(MaterialLibrary.Get("Turquoise"));
 	Crate.DiffuseMap = DiffuseTexture.Id;
 	Crate.SpecularMap = SpecularTexture.Id;
 	Crate.EmissionMap = EmissionTexture.Id;
-	
-	Crate.DiffuseColor = glm::vec3(1.0f, 1.0f, 1.0f);
+
+	/*Crate.DiffuseColor = glm::vec3(1.0f, 1.0f, 1.0f);
 	Crate.SpecularColor = glm::vec3(1.0f);
 	Crate.EmissionColor = glm::vec3(0.0f);
-	Crate.Shininess = 128.0f;
+	Crate.Shininess = 128.0f;*/
 	CrateMaterialID = CreateMaterial(Crate);
 
 	if (CrateMaterialID == InvalidID)
@@ -217,13 +213,17 @@ void FRenderer::RenderFrame(const FRenderView& InRenderView)
 
 void FRenderer::Shutdown()
 {
+	if (WhiteTexture != 0)
+	{
+		glDeleteTextures(1, &WhiteTexture);
+		WhiteTexture = 0;
+	}
+
 	for (const FTexture& Texture : Textures)
 	{
 		glDeleteTextures(1, &Texture.Id);
 	}
 
-	glDeleteTextures(1, &WhiteTexture);
-	
 	DrawList.clear();
 	Shaders.clear();
 	Meshes.clear();
@@ -274,7 +274,8 @@ uint64_t FRenderer::MakeDrawKey(const uint16_t InShaderID, const uint16_t InMate
 		| static_cast<uint64_t>(InMeshID) << MeshShift;
 }
 
-FTexture FRenderer::MakeTexture(const char* InPath, const ETextureType InType)
+FTexture& FRenderer::MakeTexture(const char* InPath, const ETextureType InType)
 {
-	return FTexture{ InPath, FLoadTexture::Load(InPath), InType };
+	Textures.emplace_back(InPath, FLoadTexture::Load(InPath), InType);
+	return Textures.back();
 }

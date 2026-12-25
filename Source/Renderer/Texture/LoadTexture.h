@@ -5,6 +5,7 @@
 
 struct FLoadTexture
 {
+	// TODO: Convert to DSA format
 	[[nodiscard]] static uint32_t Load(const char* InPath)
 	{
 		stbi_set_flip_vertically_on_load(true);

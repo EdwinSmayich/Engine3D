@@ -51,7 +51,7 @@ public:
 private:
 	void BindMaterial(const FShader& InShader, const FMaterial& InMaterial) const;
 	[[nodiscard]] static uint64_t MakeDrawKey(uint16_t InShaderID, uint16_t InMaterialID, uint16_t InMeshID);
-	[[nodiscard]] static FTexture MakeTexture(const char* InPath, ETextureType InType);
+	[[nodiscard]] FTexture& MakeTexture(const char* InPath, ETextureType InType);
 
 	FMaterialLibrary MaterialLibrary;
 
