@@ -1,10 +1,10 @@
 ﻿#pragma once
 #include <cstdint>
 #include <string>
+#include <vector>
 
-struct FScene;
-class FApplication;
 enum class EObjectType : uint8_t;
+struct FScene;
 struct FLight;
 struct FRenderSettings;
 struct FObject;
@@ -26,6 +26,24 @@ enum class EGizmoMode : uint8_t
 	Local
 };
 
+enum class EImGuiObjectType : uint8_t
+{
+	None = 0,
+	Light,
+	Cube,
+	Object,
+	Model,
+
+	Count
+};
+
+struct FSelectionType
+{
+	std::string Prefix = "Object_";
+	uint32_t Index = 0;
+	EImGuiObjectType Type = EImGuiObjectType::None;
+};
+
 // Editor / debug UI built on Dear ImGui (GLFW + OpenGL3 backends).
 // Lifecycle: Initialize() -> Run() every frame -> Shutdown().
 class FImGuiLayer
@@ -38,7 +56,7 @@ public:
 
 	// Creates the ImGui context and initializes the backends.
 	// Call after the window and the OpenGL context have been created.
-	[[nodiscard]] bool Initialize(GLFWwindow* InWindow);
+	[[nodiscard]] bool Initialize(GLFWwindow* InWindow, FScene& InScene);
 
 	// Builds and renders one frame of UI.
 	// Call once per frame AFTER the scene has been drawn, so the UI ends up on top.
@@ -66,7 +84,9 @@ private:
 	void ImGuiCamera(FCamera& InCamera);
 
 	// Unique list label, e.g. "Cube_2##2" (text before "##" is shown, the whole string is the ImGui ID)
-	static std::string GetObjectLabel(const EObjectType& InObjectType, size_t InIndex);
+	static FSelectionType GetObjectLabel(const EObjectType& InObjectType, size_t InIndex);
+
+	std::vector<FSelectionType> Selections;
 
 	int32_t SelectedObject = 0;
 	//inline static int32_t SelectedLight = 0;
