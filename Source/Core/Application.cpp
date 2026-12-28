@@ -35,7 +35,7 @@ bool FApplication::Initialize(const std::string& InWindowName, const int32_t InW
 		Shutdown();
 		return false;
 	}
-	if (!ImGuiLayer.Initialize(Window.GetWindowPtr()))
+	if (!ImGuiLayer.Initialize(Window.GetWindowPtr(), Scene))
 	{
 		Shutdown();
 		return false;

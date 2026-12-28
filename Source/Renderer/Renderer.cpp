@@ -175,12 +175,12 @@ void FRenderer::RenderFrame(const FRenderView& InRenderView)
 
 			for (uint32_t LightIndex = 0; LightIndex < LightCount; ++LightIndex)
 			{
-				const auto& [Transform, Color, Constant, Linear, Quadratic, InnerCutoff, OuterCutoff, Type, LightingType] =
+				const auto& [LightData, Color, Constant, Linear, Quadratic, InnerCutoff, OuterCutoff, LightingType] =
 					InRenderView.Lights[LightIndex];
 
 				const std::string Base = "uLights[" + std::to_string(LightIndex) + "]";
-				Shader.SetVec3(Base + ".Position", Transform.Position);
-				Shader.SetVec3(Base + ".Direction", Transform.GetFrontVector());
+				Shader.SetVec3(Base + ".Position", LightData.Transform.Position);
+				Shader.SetVec3(Base + ".Direction", LightData.Transform.GetFrontVector());
 				Shader.SetVec3(Base + ".Color", Color);
 				Shader.SetFloat(Base + ".Constant", Constant);
 				Shader.SetFloat(Base + ".Linear", Linear);

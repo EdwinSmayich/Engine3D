@@ -1,10 +1,10 @@
 ﻿#pragma once
 #include <cstdint>
 #include <string>
+#include <vector>
 
-struct FScene;
-class FApplication;
 enum class EObjectType : uint8_t;
+struct FScene;
 struct FLight;
 struct FRenderSettings;
 struct FObject;
@@ -26,6 +26,23 @@ enum class EGizmoMode : uint8_t
 	Local
 };
 
+enum class EEditorItemType : uint8_t
+{
+	None = 0,
+	Light,
+	Object,
+
+	Count
+};
+
+struct FSceneListItem
+{
+	std::string BasePrefix = "";
+	std::string DisplayPrefix = "";
+	uint32_t Index = 0;
+	EEditorItemType Type = EEditorItemType::None;
+};
+
 // Editor / debug UI built on Dear ImGui (GLFW + OpenGL3 backends).
 // Lifecycle: Initialize() -> Run() every frame -> Shutdown().
 class FImGuiLayer
@@ -38,7 +55,7 @@ public:
 
 	// Creates the ImGui context and initializes the backends.
 	// Call after the window and the OpenGL context have been created.
-	[[nodiscard]] bool Initialize(GLFWwindow* InWindow);
+	[[nodiscard]] bool Initialize(GLFWwindow* InWindow, const FScene& InScene);
 
 	// Builds and renders one frame of UI.
 	// Call once per frame AFTER the scene has been drawn, so the UI ends up on top.
@@ -57,7 +74,7 @@ private:
 	void LightEditor(FLight& InLight);
 
 	// --- Scene panels ---
-	void DrawObjects(const FScene& InScene);
+	void DrawObjects();
 	void AddObjectOnScene(FScene& InScene);
 	void RemoveObjectOnScene(FScene& InScene);
 
@@ -66,10 +83,11 @@ private:
 	void ImGuiCamera(FCamera& InCamera);
 
 	// Unique list label, e.g. "Cube_2##2" (text before "##" is shown, the whole string is the ImGui ID)
-	static std::string GetObjectLabel(const EObjectType& InObjectType, size_t InIndex);
+	[[nodiscard]] FSceneListItem CreateSceneListItem(const FObject& InObject, size_t InIndex) const;
 
-	int32_t SelectedObject = 0;
-	//inline static int32_t SelectedLight = 0;
+	std::vector<FSceneListItem> SceneItems;
+
+	int32_t SelectedItemIndex = -1;
 
 	// Current gizmo settings (the gizmo itself is not enabled yet, see Run())
 	EGizmoOperation GizmoOperation = EGizmoOperation::Translate;
