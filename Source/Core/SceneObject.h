@@ -1,19 +1,20 @@
 ﻿#pragma once
 #include "Math/Transform.h"
+#include <string>
 
 // Base object
 enum class EObjectType : uint8_t
 {
 	Light,
-	Cube,
-	Model
+	Object,
 };
 
 struct FObject
 {
+	std::string Prefix = "Object_";
 	FTransform Transform;
+	EObjectType ObjectType = EObjectType::Object;
 	float BoundingRadius = 0.4f;
-	EObjectType ObjectType = EObjectType::Cube;
 };
 
 // Lighting
@@ -26,8 +27,8 @@ enum class ELightType : uint8_t
 
 struct FLight
 {
-	FTransform Transform;
-	//glm::vec3 Direction = { 0.0f, 0.0f, -1.0f };
+	FObject Object{ "Light_", {}, EObjectType::Light };
+
 	glm::vec3 Color = { 1.0f, 1.0f, 1.0f };
 
 	// Attenuation
@@ -39,6 +40,5 @@ struct FLight
 	float InnerCutoff = glm::cos(glm::radians(12.0f));
 	float OuterCutoff = glm::cos(glm::radians(18.0f));
 
-	EObjectType Type = EObjectType::Light;
 	ELightType LightingType = ELightType::Point;
 };

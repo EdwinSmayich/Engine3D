@@ -37,7 +37,8 @@ enum class EEditorItemType : uint8_t
 
 struct FSceneListItem
 {
-	std::string Prefix = "Object_";
+	std::string BasePrefix = "";
+	std::string DisplayPrefix = "";
 	uint32_t Index = 0;
 	EEditorItemType Type = EEditorItemType::None;
 };
@@ -82,12 +83,11 @@ private:
 	void ImGuiCamera(FCamera& InCamera);
 
 	// Unique list label, e.g. "Cube_2##2" (text before "##" is shown, the whole string is the ImGui ID)
-	FSceneListItem CreateSceneListItem(const FObject& InObject, size_t InIndex) const;
-	std::string MakeObjectLabel(EEditorItemType InType, uint32_t InIndex) const;
+	[[nodiscard]] FSceneListItem CreateSceneListItem(const FObject& InObject, size_t InIndex) const;
 
 	std::vector<FSceneListItem> SceneItems;
 
-	int32_t SelectedItemIndex;
+	int32_t SelectedItemIndex = -1;
 
 	// Current gizmo settings (the gizmo itself is not enabled yet, see Run())
 	EGizmoOperation GizmoOperation = EGizmoOperation::Translate;

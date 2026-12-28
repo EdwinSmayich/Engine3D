@@ -38,14 +38,12 @@ bool FImGuiLayer::Initialize(GLFWwindow* InWindow, const FScene& InScene)
 
 	for (size_t Index = 0; Index < InScene.Lights.size(); ++Index)
 	{
-		FLight Light = InScene.Lights[Index];
-		SceneItems.emplace_back(CreateSceneListItem(Light.LightData, Index));
+		SceneItems.emplace_back(CreateSceneListItem(InScene.Lights[Index].Object, Index));
 	}
 
 	for (size_t Index = 0; Index < InScene.Objects.size(); ++Index)
 	{
-		FObject Object = InScene.Objects[Index];
-		SceneItems.emplace_back(CreateSceneListItem(Object, Index));
+		SceneItems.emplace_back(CreateSceneListItem(InScene.Objects[Index], Index));
 	}
 
 	bInitialized = true;
@@ -253,10 +251,10 @@ void FImGuiLayer::LightEditor(FLight& InLight)
 	}
 
 	ImGui::Separator();
-	glm::vec3 ObjPos = InLight.LightData.Transform.Position;
+	glm::vec3 ObjPos = InLight.Object.Transform.Position;
 	if (ImGui::DragFloat3("Position", &ObjPos.x, 0.1f))
 	{
-		InLight.LightData.Transform.Position = ObjPos;
+		InLight.Object.Transform.Position = ObjPos;
 	}
 
 	// Type of Lighting
@@ -276,7 +274,7 @@ void FImGuiLayer::LightEditor(FLight& InLight)
 	{
 		case ELightType::Directional:
 		{
-			ImGui::SliderFloat3("Direction", &InLight.LightData.Transform.RotationEuler.x, -1.0f, 1.0f);
+			ImGui::SliderFloat3("Direction", &InLight.Object.Transform.RotationEuler.x, -1.0f, 1.0f);
 			break;
 		}
 		case ELightType::Point:
@@ -294,7 +292,7 @@ void FImGuiLayer::LightEditor(FLight& InLight)
 			float OuterAngle = glm::degrees(glm::acos(glm::clamp(InLight.OuterCutoff, -1.0f, 1.0f)));
 
 			// TODO: There might be a problem in the future
-			ImGui::DragFloat3("Direction", &InLight.LightData.Transform.RotationEuler.x, 0.01f, -1.0f, 1.0f);
+			ImGui::DragFloat3("Direction", &InLight.Object.Transform.RotationEuler.x, 0.01f, -1.0f, 1.0f);
 
 			// Inner cone must never be wider than the outer one, so each slider is limited by the other
 			if (ImGui::SliderFloat("Inner Cutoff", &InnerAngle, 0.0f, 90.0f))
@@ -331,7 +329,7 @@ void FImGuiLayer::DrawObjects()
 				const bool bIsSelected = (SelectedItemIndex == static_cast<int32_t>(Index));
 
 				// Width = 0.0f stretches the selectable to fill the table column width
-				if (ImGui::Selectable(SceneItems[Index].Prefix.c_str(), bIsSelected, 0, ImVec2(0.0f, 0.0f)))
+				if (ImGui::Selectable(SceneItems[Index].DisplayPrefix.c_str(), bIsSelected, 0, ImVec2(0.0f, 0.0f)))
 				{
 					SelectedItemIndex = static_cast<int32_t>(Index);
 				}
@@ -362,7 +360,7 @@ void FImGuiLayer::AddObjectOnScene(FScene& InScene)
 		FLight Light{ "Light_", { SpawnObjectPos }, EObjectType::Light };
 		InScene.Lights.emplace_back(Light);
 
-		Item = CreateSceneListItem(Light.LightData, InScene.Lights.size() - 1);
+		Item = CreateSceneListItem(Light.Object, InScene.Lights.size() - 1);
 		SceneItems.emplace_back(Item);
 
 		SelectedItemIndex = static_cast<int32_t>(SceneItems.size()) - 1; // Select a new one
@@ -423,7 +421,7 @@ void FImGuiLayer::RemoveObjectOnScene(FScene& InScene)
 			if (Item.Type == RemovedType && Item.Index > RemovedIndex)
 			{
 				--Item.Index;
-				Item.Prefix = MakeObjectLabel(Item.Type, Item.Index);
+				Item.DisplayPrefix = Item.BasePrefix + std::to_string(Item.Index);
 			}
 		}
 
@@ -501,6 +499,7 @@ void FImGuiLayer::ImGuiCamera(FCamera& InCamera)
 FSceneListItem FImGuiLayer::CreateSceneListItem(const FObject& InObject, const size_t InIndex) const
 {
 	FSceneListItem Item;
+	Item.BasePrefix = InObject.Prefix;
 	Item.Index = static_cast<uint32_t>(InIndex);
 
 	switch (InObject.ObjectType)
@@ -521,26 +520,7 @@ FSceneListItem FImGuiLayer::CreateSceneListItem(const FObject& InObject, const s
 			break;
 		}
 	}
-
-	Item.Prefix = InObject.Prefix + std::to_string(InIndex); //MakeObjectLabel(Item.Type, InIndex);
+	
+	Item.DisplayPrefix = InObject.Prefix + std::to_string(InIndex);
 	return Item;
-}
-
-std::string FImGuiLayer::MakeObjectLabel(const EEditorItemType InType, const uint32_t InIndex) const
-{
-	switch (InType)
-	{
-		case EEditorItemType::Light:
-		{
-			return "Light_" + std::to_string(InIndex);
-		}
-		case EEditorItemType::Object:
-		{
-			return "Object_" + std::to_string(InIndex);
-		}
-		default:
-		{
-			return "NoName_" + std::to_string(InIndex);
-		}
-	}
 }
