@@ -26,22 +26,20 @@ enum class EGizmoMode : uint8_t
 	Local
 };
 
-enum class EImGuiObjectType : uint8_t
+enum class EEditorItemType : uint8_t
 {
 	None = 0,
 	Light,
-	Cube,
 	Object,
-	Model,
 
 	Count
 };
 
-struct FSelectionType
+struct FSceneListItem
 {
 	std::string Prefix = "Object_";
 	uint32_t Index = 0;
-	EImGuiObjectType Type = EImGuiObjectType::None;
+	EEditorItemType Type = EEditorItemType::None;
 };
 
 // Editor / debug UI built on Dear ImGui (GLFW + OpenGL3 backends).
@@ -84,16 +82,12 @@ private:
 	void ImGuiCamera(FCamera& InCamera);
 
 	// Unique list label, e.g. "Cube_2##2" (text before "##" is shown, the whole string is the ImGui ID)
-	FSelectionType CreateSelectedObject(const EObjectType& InObjectType, size_t InIndex) const;
-	std::string MakeObjectPrefix(EImGuiObjectType InType, uint32_t InIndex) const;
+	FSceneListItem CreateSceneListItem(const FObject& InObject, size_t InIndex) const;
+	std::string MakeObjectLabel(EEditorItemType InType, uint32_t InIndex) const;
 
-	std::vector<FSelectionType> Selections;
+	std::vector<FSceneListItem> SceneItems;
 
-	int32_t SelectedObject = 0;
-	uint32_t NextCubeId = 0;
-	uint32_t NextLightId = 0;
-	uint32_t NextModelId = 0;
-	//inline static int32_t SelectedLight = 0;
+	int32_t SelectedItemIndex;
 
 	// Current gizmo settings (the gizmo itself is not enabled yet, see Run())
 	EGizmoOperation GizmoOperation = EGizmoOperation::Translate;

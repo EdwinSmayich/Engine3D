@@ -38,14 +38,14 @@ bool FImGuiLayer::Initialize(GLFWwindow* InWindow, const FScene& InScene)
 
 	for (size_t Index = 0; Index < InScene.Lights.size(); ++Index)
 	{
-		EObjectType LightType = InScene.Lights[Index].Type;
-		Selections.emplace_back(CreateSelectedObject(LightType, Index));
+		FLight Light = InScene.Lights[Index];
+		SceneItems.emplace_back(CreateSceneListItem(Light.LightData, Index));
 	}
-	
+
 	for (size_t Index = 0; Index < InScene.Objects.size(); ++Index)
 	{
-		EObjectType ObjectType = InScene.Objects[Index].ObjectType;
-		Selections.emplace_back(CreateSelectedObject(ObjectType, Index));
+		FObject Object = InScene.Objects[Index];
+		SceneItems.emplace_back(CreateSceneListItem(Object, Index));
 	}
 
 	bInitialized = true;
@@ -148,12 +148,12 @@ void FImGuiLayer::BuildUi(FScene& InScene, FRenderSettings& InRenderSettings)
 
 		// Object editors are shown only for a valid selection.
 		// The reference is taken AFTER add/remove above, so it can't be invalidated by the vector changing
-		if (SelectedObject >= 0 && SelectedObject < static_cast<int32_t>(Selections.size()))
+		if (SelectedItemIndex >= 0 && SelectedItemIndex < static_cast<int32_t>(SceneItems.size()))
 		{
-			const uint32_t Index = Selections[SelectedObject].Index;
-			const EImGuiObjectType Type = Selections[SelectedObject].Type;
+			const uint32_t Index = SceneItems[SelectedItemIndex].Index;
+			const EEditorItemType Type = SceneItems[SelectedItemIndex].Type;
 
-			if (Type == EImGuiObjectType::Light)
+			if (Type == EEditorItemType::Light)
 			{
 				FLight& Light = InScene.Lights[Index];
 				LightEditor(Light);
@@ -253,12 +253,12 @@ void FImGuiLayer::LightEditor(FLight& InLight)
 	}
 
 	ImGui::Separator();
-	glm::vec3 ObjPos = InLight.Transform.Position;
+	glm::vec3 ObjPos = InLight.LightData.Transform.Position;
 	if (ImGui::DragFloat3("Position", &ObjPos.x, 0.1f))
 	{
-		InLight.Transform.Position = ObjPos;
+		InLight.LightData.Transform.Position = ObjPos;
 	}
-	
+
 	// Type of Lighting
 	// The order must match the ELightType enum: the combo index is cast directly to it
 	constexpr std::array<const char*, 3> LightTypeNames = { "Direction", "Point", "Spot" };
@@ -276,7 +276,7 @@ void FImGuiLayer::LightEditor(FLight& InLight)
 	{
 		case ELightType::Directional:
 		{
-			ImGui::SliderFloat3("Direction", &InLight.Transform.RotationEuler.x, -1.0f, 1.0f);
+			ImGui::SliderFloat3("Direction", &InLight.LightData.Transform.RotationEuler.x, -1.0f, 1.0f);
 			break;
 		}
 		case ELightType::Point:
@@ -294,7 +294,7 @@ void FImGuiLayer::LightEditor(FLight& InLight)
 			float OuterAngle = glm::degrees(glm::acos(glm::clamp(InLight.OuterCutoff, -1.0f, 1.0f)));
 
 			// TODO: There might be a problem in the future
-			ImGui::DragFloat3("Direction", &InLight.Transform.RotationEuler.x, 0.01f, -1.0f, 1.0f);
+			ImGui::DragFloat3("Direction", &InLight.LightData.Transform.RotationEuler.x, 0.01f, -1.0f, 1.0f);
 
 			// Inner cone must never be wider than the outer one, so each slider is limited by the other
 			if (ImGui::SliderFloat("Inner Cutoff", &InnerAngle, 0.0f, 90.0f))
@@ -312,32 +312,36 @@ void FImGuiLayer::LightEditor(FLight& InLight)
 
 void FImGuiLayer::DrawObjects()
 {
-	ImGui::CollapsingHeader("Scene Objects", ImGuiTreeNodeFlags_DefaultOpen);
+	if (!ImGui::CollapsingHeader("Scene Objects", ImGuiTreeNodeFlags_DefaultOpen))
 	{
-		// Fixed-height bordered box; scrolls when there are many objects
-		ImGui::BeginChild("Objects", ImVec2(0.0f, 100.0f), ImGuiChildFlags_Borders);
+		return;
+	}
+
+	// Fixed-height bordered box; scrolls when there are many objects.
+	if (ImGui::BeginChild("Objects", ImVec2(0.0f, 100.0f), ImGuiChildFlags_Borders))
+	{
+		// EndTable() must ONLY be called if BeginTable() returned true.
+		if (ImGui::BeginTable("SortTable", 3, ImGuiTableFlags_BordersInnerH))
 		{
-			// 3-column grid, each cell is one selectable object
-			ImGui::BeginTable("SortTable", 3, ImGuiTableFlags_BordersInnerH);
+			for (size_t Index = 0; Index < SceneItems.size(); ++Index)
 			{
-				for (size_t Index = 0; Index < Selections.size(); ++Index)
+				ImGui::TableNextColumn();
+				ImGui::PushID(static_cast<int>(Index));
+
+				const bool bIsSelected = (SelectedItemIndex == static_cast<int32_t>(Index));
+
+				// Width = 0.0f stretches the selectable to fill the table column width
+				if (ImGui::Selectable(SceneItems[Index].Prefix.c_str(), bIsSelected, 0, ImVec2(0.0f, 0.0f)))
 				{
-					ImGui::TableNextColumn();
-
-					const bool bIsSelected = (SelectedObject == static_cast<int32_t>(Index));
-					const std::string Label = Selections[Index].Prefix + "##" + std::to_string(Index);
-
-					// Clicking an item makes it the selected object
-					if (ImGui::Selectable(Label.c_str(), bIsSelected, 0, ImVec2(80.0f, 0.0f)))
-					{
-						SelectedObject = static_cast<int32_t>(Index);
-					}
+					SelectedItemIndex = static_cast<int32_t>(Index);
 				}
+
+				ImGui::PopID();
 			}
 			ImGui::EndTable();
 		}
-		ImGui::EndChild();
 	}
+	ImGui::EndChild();
 }
 
 void FImGuiLayer::AddObjectOnScene(FScene& InScene)
@@ -349,84 +353,84 @@ void FImGuiLayer::AddObjectOnScene(FScene& InScene)
 	const glm::vec3 CameraForwardVector = InScene.MainCamera.GetTransform().GetFrontVector();
 	const glm::vec3 SpawnObjectPos = CameraPos + CameraForwardVector * 10.0f;
 
-	FSelectionType SelectObject;
+	FSceneListItem Item;
 
 	// NOTE: positional aggregate init - it depends on the field order of FSceneObject,
 	// so adding / reordering fields there will silently break these lines
 	if (ImGui::Button("Add Light"))
 	{
-		InScene.Lights.push_back({ { SpawnObjectPos } });
-		FLight Light = InScene.Lights.back();
-		SelectObject = CreateSelectedObject(Light.Type, InScene.Lights.size() - 1);
-		Selections.emplace_back(SelectObject);
-		SelectedObject = static_cast<int32_t>(Selections.size()) - 1; // Select a new one
+		FLight Light{ "Light_", { SpawnObjectPos }, EObjectType::Light };
+		InScene.Lights.emplace_back(Light);
+
+		Item = CreateSceneListItem(Light.LightData, InScene.Lights.size() - 1);
+		SceneItems.emplace_back(Item);
+
+		SelectedItemIndex = static_cast<int32_t>(SceneItems.size()) - 1; // Select a new one
 	}
 
 	ImGui::SameLine();
-	if (ImGui::Button("Add Cube"))
+	if (ImGui::Button("Add Object"))
 	{
-		InScene.Objects.push_back({ { SpawnObjectPos } });
-		FObject Object = InScene.Objects.back();
-		SelectObject = CreateSelectedObject(Object.ObjectType, InScene.Objects.size() - 1);
-		Selections.emplace_back(SelectObject);
-		SelectedObject = static_cast<int32_t>(Selections.size()) - 1; // Select a new one
+		FObject Object{ "Object_", { SpawnObjectPos }, EObjectType::Object };
+		InScene.Objects.emplace_back(Object);
+
+		Item = CreateSceneListItem(Object, InScene.Objects.size() - 1);
+		SceneItems.emplace_back(Item);
+
+		SelectedItemIndex = static_cast<int32_t>(SceneItems.size()) - 1; // Select a new one
 	}
 }
 
 void FImGuiLayer::RemoveObjectOnScene(FScene& InScene)
 {
-	// Puts the button on the same row as "Add Light" / "Add Cube" (relies on being called right after AddObjectOnScene)
+	// Puts the button on the same row as "Add Light" / "Add Object" (relies on being called right after AddObjectOnScene)
 	ImGui::SameLine();
 
 	// The last remaining object can't be removed (button is greyed out)
-	ImGui::BeginDisabled(Selections.size() <= 1);
+	const bool bCannotRemove =
+		(SelectedItemIndex < 0 || SelectedItemIndex >= static_cast<int32_t>(SceneItems.size())
+		 || SceneItems.size() <= 1);
+
+	ImGui::BeginDisabled(bCannotRemove);
 	if (ImGui::Button("Remove Object"))
 	{
-		const uint32_t RemovedIndex = Selections[SelectedObject].Index;
-		const EImGuiObjectType RemovedType = Selections[SelectedObject].Type;
+		const uint32_t RemovedIndex = SceneItems[SelectedItemIndex].Index;
+		const EEditorItemType RemovedType = SceneItems[SelectedItemIndex].Type;
 
-		if (RemovedType == EImGuiObjectType::Light)
+		switch (RemovedType)
 		{
-			if (RemovedIndex < InScene.Lights.size())
-			{
-				--NextLightId;
-				InScene.Lights.erase(InScene.Lights.begin() + RemovedIndex);
-			}
-		}
-		else if (RemovedType == EImGuiObjectType::Cube)
-		{
-			if (RemovedIndex < InScene.Objects.size())
-			{
-				--NextCubeId;
-				InScene.Objects.erase(InScene.Objects.begin() + RemovedIndex);
-			}
-		}
-		else if (RemovedType == EImGuiObjectType::Model)
-		{
-			if (RemovedIndex < InScene.Objects.size())
-			{
-				--NextModelId;
-				InScene.Objects.erase(InScene.Objects.begin() + RemovedIndex);
-			}
+			case EEditorItemType::Light:
+				if (RemovedIndex < InScene.Lights.size())
+				{
+					InScene.Lights.erase(InScene.Lights.begin() + RemovedIndex);
+				}
+				break;
+
+			case EEditorItemType::Object:
+				if (RemovedIndex < InScene.Objects.size())
+				{
+					InScene.Objects.erase(InScene.Objects.begin() + RemovedIndex);
+				}
+				break;
 		}
 
 		// Removing an entry from the UI list
-		Selections.erase(Selections.begin() + SelectedObject);
+		SceneItems.erase(SceneItems.begin() + SelectedItemIndex);
 
 		// We update the indexes of all remaining elements of the same type
-		for (auto& Item : Selections)
+		for (auto& Item : SceneItems)
 		{
 			if (Item.Type == RemovedType && Item.Index > RemovedIndex)
 			{
 				--Item.Index;
-				Item.Prefix = MakeObjectPrefix(Item.Type, Item.Index);
+				Item.Prefix = MakeObjectLabel(Item.Type, Item.Index);
 			}
 		}
 
 		// If the last element was removed, move the selection back to the new last one
-		if (SelectedObject >= static_cast<int32_t>(Selections.size()))
+		if (SelectedItemIndex >= static_cast<int32_t>(SceneItems.size()))
 		{
-			SelectedObject = static_cast<int32_t>(Selections.size()) - 1;
+			SelectedItemIndex = static_cast<int32_t>(SceneItems.size()) - 1;
 		}
 	}
 	ImGui::EndDisabled();
@@ -494,54 +498,45 @@ void FImGuiLayer::ImGuiCamera(FCamera& InCamera)
 	}
 }
 
-FSelectionType FImGuiLayer::CreateSelectedObject(const EObjectType& InObjectType, const size_t InIndex) const
+FSceneListItem FImGuiLayer::CreateSceneListItem(const FObject& InObject, const size_t InIndex) const
 {
-	FSelectionType Selection;
-	Selection.Index = static_cast<uint32_t>(InIndex);
+	FSceneListItem Item;
+	Item.Index = static_cast<uint32_t>(InIndex);
 
-	switch (InObjectType)
+	switch (InObject.ObjectType)
 	{
 		case EObjectType::Light:
 		{
-			Selection.Type = EImGuiObjectType::Light;
+			Item.Type = EEditorItemType::Light;
 			break;
 		}
-		case EObjectType::Cube:
+		case EObjectType::Object:
 		{
-			Selection.Type = EImGuiObjectType::Cube;
-			break;
-		}
-		case EObjectType::Model:
-		{
-			Selection.Type = EImGuiObjectType::Model;
+			Item.Type = EEditorItemType::Object;
 			break;
 		}
 		default:
 		{
-			Selection.Type = EImGuiObjectType::None;
+			Item.Type = EEditorItemType::None;
 			break;
 		}
 	}
 
-	Selection.Prefix = MakeObjectPrefix(Selection.Type, InIndex);
-	return Selection;
+	Item.Prefix = InObject.Prefix + std::to_string(InIndex); //MakeObjectLabel(Item.Type, InIndex);
+	return Item;
 }
 
-std::string FImGuiLayer::MakeObjectPrefix(const EImGuiObjectType InType, const uint32_t InIndex) const
+std::string FImGuiLayer::MakeObjectLabel(const EEditorItemType InType, const uint32_t InIndex) const
 {
 	switch (InType)
 	{
-		case EImGuiObjectType::Light:
+		case EEditorItemType::Light:
 		{
 			return "Light_" + std::to_string(InIndex);
 		}
-		case EImGuiObjectType::Cube:
+		case EEditorItemType::Object:
 		{
-			return "Cube_" + std::to_string(InIndex);
-		}
-		case EImGuiObjectType::Model:
-		{
-			return "Model_" + std::to_string(InIndex);
+			return "Object_" + std::to_string(InIndex);
 		}
 		default:
 		{
