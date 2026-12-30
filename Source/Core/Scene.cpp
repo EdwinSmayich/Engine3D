@@ -17,7 +17,7 @@ void FScene::ResetToDefaultScene()
 	};
 
 	Lights = { // Lights
-			   { "Light_", { glm::vec3(-5.0f, 0.0f, 0.0f) }, EObjectType::Light },
-			   { "Light_", { glm::vec3(6.0f, 2.0f, 4.0f) }, EObjectType::Light }
+			   { { "Light_", { glm::vec3(-5.0f, 0.0f, 0.0f) }, EObjectType::Light } },
+			   { { "Light_", { glm::vec3(6.0f, 2.0f, 4.0f) }, EObjectType::Light } }
 	};
 }

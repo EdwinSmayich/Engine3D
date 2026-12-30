@@ -23,6 +23,8 @@ struct FRenderView
 	glm::mat4 View = { 1.0f };
 	glm::vec3 ViewPosition = { 0.0f, 0.0f, 0.0f };
 	FRenderSettings RenderSettings;
+	int32_t WidthScreen = 0;
+	int32_t HeightScreen = 0;
 };
 
 class FApplication

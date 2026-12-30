@@ -37,8 +37,8 @@ enum class EEditorItemType : uint8_t
 
 struct FSceneListItem
 {
-	std::string BasePrefix = "";
-	std::string DisplayPrefix = "";
+	std::string BasePrefix;
+	std::string DisplayName;
 	uint32_t Index = 0;
 	EEditorItemType Type = EEditorItemType::None;
 };

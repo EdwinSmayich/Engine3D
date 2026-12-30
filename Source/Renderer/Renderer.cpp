@@ -132,24 +132,10 @@ void FRenderer::Submit(
 
 void FRenderer::RenderFrame(const FRenderView& InRenderView)
 {
+	UpdateRenderSettings(InRenderView);
+
 	std::ranges::sort(
 		DrawList, [](const FDrawItem& InItemA, const FDrawItem& InItemB) { return InItemA.Key < InItemB.Key; });
-
-	if (InRenderView.RenderSettings.bWireframe)
-	{
-		glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-	}
-	else
-	{
-		glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-	}
-
-	glClearColor(
-		InRenderView.RenderSettings.BackgroundColor[0],
-		InRenderView.RenderSettings.BackgroundColor[1],
-		InRenderView.RenderSettings.BackgroundColor[2],
-		1.0f);
-	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 	uint16_t CurrentShader = UINT16_MAX;
 	uint16_t CurrentMaterial = UINT16_MAX;
@@ -234,6 +220,39 @@ void FRenderer::Shutdown()
 	Indices.clear();
 }
 
+void FRenderer::UpdateRenderSettings(const FRenderView& InRenderView) const
+{
+	glViewport(0, 0, InRenderView.WidthScreen, InRenderView.HeightScreen);
+
+	if (InRenderView.RenderSettings.bWireframe)
+	{
+		glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+	}
+	else
+	{
+		glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+	}
+
+	glClearColor(
+		InRenderView.RenderSettings.BackgroundColor[0],
+		InRenderView.RenderSettings.BackgroundColor[1],
+		InRenderView.RenderSettings.BackgroundColor[2],
+		1.0f);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+}
+
+void FRenderer::BindMaterial(const FShader& InShader, const FMaterial& InMaterial) const
+{
+	glBindTextureUnit(0, InMaterial.DiffuseMap != 0 ? InMaterial.DiffuseMap : WhiteTexture);
+	glBindTextureUnit(1, InMaterial.SpecularMap != 0 ? InMaterial.SpecularMap : WhiteTexture);
+	glBindTextureUnit(2, InMaterial.EmissionMap != 0 ? InMaterial.EmissionMap : WhiteTexture);
+
+	InShader.SetVec3("uMaterial.DiffuseColor", InMaterial.DiffuseColor);
+	InShader.SetVec3("uMaterial.SpecularColor", InMaterial.SpecularColor);
+	InShader.SetVec3("uMaterial.EmissionColor", InMaterial.EmissionColor);
+	InShader.SetFloat("uMaterial.Shininess", InMaterial.Shininess);
+}
+
 uint16_t FRenderer::CreateShader(const std::string& InVertexPath, const std::string& InFragmentPath)
 {
 	Shaders.emplace_back(InVertexPath, InFragmentPath);
@@ -250,18 +269,6 @@ uint16_t FRenderer::CreateMesh(std::vector<FVertex> InVertices, std::vector<uint
 {
 	Meshes.emplace_back(std::move(InVertices), std::move(InIndices));
 	return static_cast<uint16_t>(Meshes.size() - 1);
-}
-
-void FRenderer::BindMaterial(const FShader& InShader, const FMaterial& InMaterial) const
-{
-	glBindTextureUnit(0, InMaterial.DiffuseMap != 0 ? InMaterial.DiffuseMap : WhiteTexture);
-	glBindTextureUnit(1, InMaterial.SpecularMap != 0 ? InMaterial.SpecularMap : WhiteTexture);
-	glBindTextureUnit(2, InMaterial.EmissionMap != 0 ? InMaterial.EmissionMap : WhiteTexture);
-
-	InShader.SetVec3("uMaterial.DiffuseColor", InMaterial.DiffuseColor);
-	InShader.SetVec3("uMaterial.SpecularColor", InMaterial.SpecularColor);
-	InShader.SetVec3("uMaterial.EmissionColor", InMaterial.EmissionColor);
-	InShader.SetFloat("uMaterial.Shininess", InMaterial.Shininess);
 }
 
 uint64_t FRenderer::MakeDrawKey(const uint16_t InShaderID, const uint16_t InMaterialID, const uint16_t InMeshID)

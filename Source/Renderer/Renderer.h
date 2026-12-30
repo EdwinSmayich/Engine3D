@@ -29,10 +29,6 @@ public:
 	void RenderFrame(const FRenderView& InRenderView);
 	void Shutdown();
 
-	[[nodiscard]] uint16_t CreateShader(const std::string& InVertexPath, const std::string& InFragmentPath);
-	[[nodiscard]] uint16_t CreateMaterial(const FMaterial& InMaterial);
-	[[nodiscard]] uint16_t CreateMesh(std::vector<FVertex> InVertices, std::vector<uint32_t> InIndices);
-
 	[[nodiscard]] uint16_t GetShaderID() const
 	{
 		return LitShaderID;
@@ -49,7 +45,11 @@ public:
 	}
 
 private:
+	void UpdateRenderSettings(const FRenderView& InRenderView) const;
 	void BindMaterial(const FShader& InShader, const FMaterial& InMaterial) const;
+	[[nodiscard]] uint16_t CreateShader(const std::string& InVertexPath, const std::string& InFragmentPath);
+	[[nodiscard]] uint16_t CreateMaterial(const FMaterial& InMaterial);
+	[[nodiscard]] uint16_t CreateMesh(std::vector<FVertex> InVertices, std::vector<uint32_t> InIndices);
 	[[nodiscard]] static uint64_t MakeDrawKey(uint16_t InShaderID, uint16_t InMaterialID, uint16_t InMeshID);
 	[[nodiscard]] FTexture& MakeTexture(const char* InPath, ETextureType InType);
 

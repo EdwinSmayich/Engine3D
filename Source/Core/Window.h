@@ -18,8 +18,6 @@ struct FWindow
 	[[nodiscard]] bool GladLoadGl() const;
 	void Shutdown();
 
-	static void FrameBufferSizeCallback(GLFWwindow* InWindow, int32_t InWidth, int32_t InHeight);
-
 	[[nodiscard]] int32_t GetWidth() const
 	{
 		return WidthScreen;
@@ -30,10 +28,7 @@ struct FWindow
 		return HeightScreen;
 	}
 
-	[[nodiscard]] float GetAspectRatio() const
-	{
-		return static_cast<float>(WidthScreen) / static_cast<float>(HeightScreen);
-	}
+	[[nodiscard]] float GetAspectRatio() const;
 
 	[[nodiscard]] glm::vec2 GetCenterScreen() const
 	{
@@ -46,6 +41,8 @@ struct FWindow
 	}
 
 private:
+	static void FrameBufferSizeCallback(GLFWwindow* InWindow, int32_t InWidth, int32_t InHeight);
+
 	// Screen settings
 	int32_t WidthScreen = 1920;
 	int32_t HeightScreen = 1200;

@@ -329,7 +329,7 @@ void FImGuiLayer::DrawObjects()
 				const bool bIsSelected = (SelectedItemIndex == static_cast<int32_t>(Index));
 
 				// Width = 0.0f stretches the selectable to fill the table column width
-				if (ImGui::Selectable(SceneItems[Index].DisplayPrefix.c_str(), bIsSelected, 0, ImVec2(0.0f, 0.0f)))
+				if (ImGui::Selectable(SceneItems[Index].DisplayName.c_str(), bIsSelected, 0, ImVec2(0.0f, 0.0f)))
 				{
 					SelectedItemIndex = static_cast<int32_t>(Index);
 				}
@@ -398,18 +398,21 @@ void FImGuiLayer::RemoveObjectOnScene(FScene& InScene)
 		switch (RemovedType)
 		{
 			case EEditorItemType::Light:
+			{
 				if (RemovedIndex < InScene.Lights.size())
 				{
 					InScene.Lights.erase(InScene.Lights.begin() + RemovedIndex);
 				}
 				break;
-
+			}
 			case EEditorItemType::Object:
+			{
 				if (RemovedIndex < InScene.Objects.size())
 				{
 					InScene.Objects.erase(InScene.Objects.begin() + RemovedIndex);
 				}
 				break;
+			}
 		}
 
 		// Removing an entry from the UI list
@@ -421,7 +424,7 @@ void FImGuiLayer::RemoveObjectOnScene(FScene& InScene)
 			if (Item.Type == RemovedType && Item.Index > RemovedIndex)
 			{
 				--Item.Index;
-				Item.DisplayPrefix = Item.BasePrefix + std::to_string(Item.Index);
+				Item.DisplayName = Item.BasePrefix + std::to_string(Item.Index);
 			}
 		}
 
@@ -520,7 +523,7 @@ FSceneListItem FImGuiLayer::CreateSceneListItem(const FObject& InObject, const s
 			break;
 		}
 	}
-	
-	Item.DisplayPrefix = InObject.Prefix + std::to_string(InIndex);
+
+	Item.DisplayName = InObject.Prefix + std::to_string(InIndex);
 	return Item;
 }

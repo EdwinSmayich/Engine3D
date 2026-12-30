@@ -41,11 +41,6 @@ bool FApplication::Initialize(const std::string& InWindowName, const int32_t InW
 		return false;
 	}
 
-	int32_t FbWidth = 0;
-	int32_t FbHeight = 0;
-	glfwGetFramebufferSize(Window.GetWindowPtr(), &FbWidth, &FbHeight);
-	Window.FrameBufferSizeCallback(Window.GetWindowPtr(), FbWidth, FbHeight);
-
 	return true;
 }
 
@@ -58,6 +53,13 @@ void FApplication::Run()
 		const float CurrentFrame = static_cast<float>(glfwGetTime());
 		const float DeltaTime = CurrentFrame - LastFrame;
 		LastFrame = CurrentFrame;
+
+		if (Window.GetWidth() <= 0 || Window.GetHeight() <= 0)
+		{
+			glfwWaitEvents();
+			LastFrame = static_cast<float>(glfwGetTime());
+			continue;
+		}
 
 		InputUpdate(DeltaTime);
 
@@ -84,6 +86,7 @@ void FApplication::Run()
 		ImGuiLayer.Run(Scene, RenderSettings);
 
 		glfwSwapBuffers(Window.GetWindowPtr());
+		glfwPollEvents();
 	}
 
 	// Context.MainCamera.CalculateMatrixSpace(Window.GetWidth(), Window.GetHeight());
@@ -250,7 +253,6 @@ void FApplication::Shutdown()
 void FApplication::InputUpdate(const float InDeltaTime)
 {
 	// Input
-	glfwPollEvents();
 	Input.Update();
 
 	if (!bCursorModeActive && !ImGui::GetIO().WantCaptureMouse && !ImGui::GetIO().WantCaptureKeyboard)
@@ -273,6 +275,8 @@ FRenderView FApplication::BuildRenderView()
 	RenderView.View = Scene.MainCamera.GetViewMatrix();
 	RenderView.ViewPosition = Scene.MainCamera.GetTransform().Position;
 	RenderView.RenderSettings = RenderSettings;
+	RenderView.WidthScreen = Window.GetWidth();
+	RenderView.HeightScreen = Window.GetHeight();
 
 	return RenderView;
 }
