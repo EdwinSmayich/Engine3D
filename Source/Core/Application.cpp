@@ -28,23 +28,19 @@ bool FApplication::Initialize(const std::string& InWindowName, const int32_t InW
 	}
 	Input.SetCursorMode(ECursorMode::Disabled);
 
-	Scene.Initialize();
-
 	if (!Renderer.Initialize())
 	{
 		Shutdown();
 		return false;
 	}
+
+	Scene.Initialize(Renderer.GetCubeModelID(), Renderer.GetLightModelID());
+
 	if (!ImGuiLayer.Initialize(Window.GetWindowPtr(), Scene))
 	{
 		Shutdown();
 		return false;
 	}
-
-	int32_t FbWidth = 0;
-	int32_t FbHeight = 0;
-	glfwGetFramebufferSize(Window.GetWindowPtr(), &FbWidth, &FbHeight);
-	Window.FrameBufferSizeCallback(Window.GetWindowPtr(), FbWidth, FbHeight);
 
 	return true;
 }
@@ -59,24 +55,23 @@ void FApplication::Run()
 		const float DeltaTime = CurrentFrame - LastFrame;
 		LastFrame = CurrentFrame;
 
+		if (Window.GetWidth() <= 0 || Window.GetHeight() <= 0)
+		{
+			glfwWaitEvents();
+			LastFrame = static_cast<float>(glfwGetTime());
+			continue;
+		}
+
 		InputUpdate(DeltaTime);
 
-		/*for (const FLight& Light : Lights)
+		for (const FLight& Light : Scene.Lights)
 		{
-			Renderer.Submit(
-				Renderer.GetShaderID(),
-				Renderer.GetEmeraldMaterialID(),
-				Renderer.GetCubeMeshID(),
-				Light.Transform.GetMatrix());
-		}*/
+			Renderer.SubmitModel(Light.Object.ModelID, Light.Object.Transform.GetMatrix());
+		}
 
 		for (const FObject& Object : Scene.Objects)
 		{
-			Renderer.Submit(
-				Renderer.GetShaderID(),
-				Renderer.GetCrateMaterialID(),
-				Renderer.GetCubeMeshID(),
-				Object.Transform.GetMatrix());
+			Renderer.SubmitModel(Object.ModelID, Object.Transform.GetMatrix());
 		}
 
 		Renderer.RenderFrame(BuildRenderView());
@@ -84,6 +79,7 @@ void FApplication::Run()
 		ImGuiLayer.Run(Scene, RenderSettings);
 
 		glfwSwapBuffers(Window.GetWindowPtr());
+		glfwPollEvents();
 	}
 
 	// Context.MainCamera.CalculateMatrixSpace(Window.GetWidth(), Window.GetHeight());
@@ -250,7 +246,6 @@ void FApplication::Shutdown()
 void FApplication::InputUpdate(const float InDeltaTime)
 {
 	// Input
-	glfwPollEvents();
 	Input.Update();
 
 	if (!bCursorModeActive && !ImGui::GetIO().WantCaptureMouse && !ImGui::GetIO().WantCaptureKeyboard)
@@ -273,6 +268,8 @@ FRenderView FApplication::BuildRenderView()
 	RenderView.View = Scene.MainCamera.GetViewMatrix();
 	RenderView.ViewPosition = Scene.MainCamera.GetTransform().Position;
 	RenderView.RenderSettings = RenderSettings;
+	RenderView.WidthScreen = Window.GetWidth();
+	RenderView.HeightScreen = Window.GetHeight();
 
 	return RenderView;
 }

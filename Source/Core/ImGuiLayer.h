@@ -37,8 +37,8 @@ enum class EEditorItemType : uint8_t
 
 struct FSceneListItem
 {
-	std::string BasePrefix = "";
-	std::string DisplayPrefix = "";
+	std::string BasePrefix;
+	std::string DisplayName;
 	uint32_t Index = 0;
 	EEditorItemType Type = EEditorItemType::None;
 };
@@ -76,6 +76,7 @@ private:
 	// --- Scene panels ---
 	void DrawObjects();
 	void AddObjectOnScene(FScene& InScene);
+	void AddSceneItem(const FObject& InObject, size_t InIndex);
 	void RemoveObjectOnScene(FScene& InScene);
 
 	// --- Global settings panels ---

@@ -1,6 +1,4 @@
 #include "Window.h"
-#include <glad/gl.h>
-#include "GLFW/glfw3.h"
 #include <iostream>
 
 bool FWindow::CreateWindow(const std::string& InWindowName, const int32_t InWidth, const int32_t InHeight)
@@ -21,9 +19,6 @@ bool FWindow::CreateWindow(const std::string& InWindowName, const int32_t InWidt
 	glfwSetWindowUserPointer(Window, this);
 	glfwGetFramebufferSize(Window, &WidthScreen, &HeightScreen);
 	glfwSetFramebufferSizeCallback(Window, FrameBufferSizeCallback);
-
-	WidthScreen = InWidth;
-	HeightScreen = InHeight;
 
 	return true;
 }
@@ -53,10 +48,19 @@ void FWindow::Shutdown()
 	}
 }
 
+float FWindow::GetAspectRatio() const
+{
+	if (WidthScreen <= 0 || HeightScreen <= 0)
+	{
+		return 1.0f;
+	}
+
+	return static_cast<float>(WidthScreen) / static_cast<float>(HeightScreen);
+}
+
 void FWindow::FrameBufferSizeCallback(GLFWwindow* InWindow, const int32_t InWidth, const int32_t InHeight)
 {
 	auto* Self = static_cast<FWindow*>(glfwGetWindowUserPointer(InWindow));
 	Self->WidthScreen = InWidth;
 	Self->HeightScreen = InHeight;
-	glViewport(0, 0, InWidth, InHeight);
 }

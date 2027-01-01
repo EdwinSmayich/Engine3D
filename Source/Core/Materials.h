@@ -36,10 +36,10 @@ struct FMaterial
 
 struct FColorPreset
 {
-	glm::vec3 Ambient;
-	glm::vec3 Diffuse;
-	glm::vec3 Specular;
-	float Shininess;
+	glm::vec3 Ambient{ 1.0f };
+	glm::vec3 Diffuse{ 1.0f };
+	glm::vec3 Specular{ 1.0f };
+	float Shininess = 32.0f;
 };
 
 struct FMaterialLibrary
