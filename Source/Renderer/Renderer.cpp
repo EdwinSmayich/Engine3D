@@ -2,6 +2,7 @@
 
 #include "Core/Application.h"
 #include "Core/Materials.h"
+#include "Model/RenderModel.h"
 #include "Shader/Shader.h"
 #include "Texture/LoadTexture.h"
 #include <algorithm>
@@ -80,6 +81,14 @@ bool FRenderer::Initialize()
 		return false;
 	}
 
+	// Mesh
+	CubeMeshID = CreateMesh(Vertices, Indices);
+	if (CubeMeshID == InvalidID)
+	{
+		Shutdown();
+		return false;
+	}
+
 	// Material
 	glCreateTextures(GL_TEXTURE_2D, 1, &WhiteTexture);
 	glTextureStorage2D(WhiteTexture, 1, GL_RGBA8, 1, 1);
@@ -90,15 +99,11 @@ bool FRenderer::Initialize()
 	const FTexture SpecularTexture = MakeTexture(TEXTURE_DIR "Container2_Specular.png", ETextureType::Specular);
 	const FTexture EmissionTexture = MakeTexture(TEXTURE_DIR "Matrix.jpg", ETextureType::Emission);
 
-	FMaterial Crate = MaterialLibrary.MakeMaterial(MaterialLibrary.Get("Turquoise"));
+	FMaterial Crate = MaterialLibrary.MakeMaterial({});
 	Crate.DiffuseMap = DiffuseTexture.Id;
 	Crate.SpecularMap = SpecularTexture.Id;
 	Crate.EmissionMap = EmissionTexture.Id;
 
-	/*Crate.DiffuseColor = glm::vec3(1.0f, 1.0f, 1.0f);
-	Crate.SpecularColor = glm::vec3(1.0f);
-	Crate.EmissionColor = glm::vec3(0.0f);
-	Crate.Shininess = 128.0f;*/
 	CrateMaterialID = CreateMaterial(Crate);
 
 	if (CrateMaterialID == InvalidID)
@@ -107,9 +112,24 @@ bool FRenderer::Initialize()
 		return false;
 	}
 
-	// Mesh
-	CubeMeshID = CreateMesh(Vertices, Indices);
-	if (CubeMeshID == InvalidID)
+	// Cube model
+	CubeModelID = CreateModel({ { CubeMeshID, CrateMaterialID } });
+	if (CubeModelID == InvalidID)
+	{
+		Shutdown();
+		return false;
+	}
+
+	// Light model
+	LightMaterialID = CreateMaterial({});
+	if (LightMaterialID == InvalidID)
+	{
+		Shutdown();
+		return false;
+	}
+
+	LightModelID = CreateModel({ { CubeMeshID, LightMaterialID } });
+	if (LightModelID == InvalidID)
 	{
 		Shutdown();
 		return false;
@@ -123,11 +143,17 @@ bool FRenderer::Initialize()
 	return true;
 }
 
-void FRenderer::Submit(
-	const uint16_t InShaderID, const uint16_t InMaterialID, const uint16_t InMeshID, const glm::mat4& InModel)
+void FRenderer::SubmitModel(const uint16_t InModelID, const glm::mat4& InModel)
 {
-	const uint64_t Key = MakeDrawKey(InShaderID, InMaterialID, InMeshID);
-	DrawList.emplace_back(Key, InModel, InShaderID, InMaterialID, InMeshID);
+	if (InModelID >= Models.size() || InModelID == InvalidID)
+	{
+		return;
+	}
+
+	for (const auto& [MeshID, MaterialID] : Models[InModelID].Parts)
+	{
+		Submit(LitShaderID, MeshID, MaterialID, InModel);
+	}
 }
 
 void FRenderer::RenderFrame(const FRenderView& InRenderView)
@@ -214,6 +240,7 @@ void FRenderer::Shutdown()
 	Shaders.clear();
 	Meshes.clear();
 	Materials.clear();
+	Models.clear();
 
 	Textures.clear();
 	Vertices.clear();
@@ -241,6 +268,13 @@ void FRenderer::UpdateRenderSettings(const FRenderView& InRenderView) const
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
 
+void FRenderer::Submit(
+	const uint16_t InShaderID, const uint16_t InMeshID, const uint16_t InMaterialID, const glm::mat4& InModel)
+{
+	const uint64_t Key = MakeDrawKey(InShaderID, InMaterialID, InMeshID);
+	DrawList.emplace_back(Key, InModel, InShaderID, InMaterialID, InMeshID);
+}
+
 void FRenderer::BindMaterial(const FShader& InShader, const FMaterial& InMaterial) const
 {
 	glBindTextureUnit(0, InMaterial.DiffuseMap != 0 ? InMaterial.DiffuseMap : WhiteTexture);
@@ -251,6 +285,14 @@ void FRenderer::BindMaterial(const FShader& InShader, const FMaterial& InMateria
 	InShader.SetVec3("uMaterial.SpecularColor", InMaterial.SpecularColor);
 	InShader.SetVec3("uMaterial.EmissionColor", InMaterial.EmissionColor);
 	InShader.SetFloat("uMaterial.Shininess", InMaterial.Shininess);
+}
+
+uint16_t FRenderer::CreateModel(std::vector<FModelPart> InModelParts)
+{
+	FRenderModel Model;
+	Model.Parts = std::move(InModelParts);
+	Models.emplace_back(std::move(Model));
+	return static_cast<uint16_t>(Models.size() - 1);
 }
 
 uint16_t FRenderer::CreateShader(const std::string& InVertexPath, const std::string& InFragmentPath)

@@ -28,13 +28,14 @@ bool FApplication::Initialize(const std::string& InWindowName, const int32_t InW
 	}
 	Input.SetCursorMode(ECursorMode::Disabled);
 
-	Scene.Initialize();
-
 	if (!Renderer.Initialize())
 	{
 		Shutdown();
 		return false;
 	}
+
+	Scene.Initialize(Renderer.GetCubeModelID(), Renderer.GetLightModelID());
+
 	if (!ImGuiLayer.Initialize(Window.GetWindowPtr(), Scene))
 	{
 		Shutdown();
@@ -63,22 +64,14 @@ void FApplication::Run()
 
 		InputUpdate(DeltaTime);
 
-		/*for (const FLight& Light : Lights)
+		for (const FLight& Light : Scene.Lights)
 		{
-			Renderer.Submit(
-				Renderer.GetShaderID(),
-				Renderer.GetEmeraldMaterialID(),
-				Renderer.GetCubeMeshID(),
-				Light.Transform.GetMatrix());
-		}*/
+			Renderer.SubmitModel(Light.Object.ModelID, Light.Object.Transform.GetMatrix());
+		}
 
 		for (const FObject& Object : Scene.Objects)
 		{
-			Renderer.Submit(
-				Renderer.GetShaderID(),
-				Renderer.GetCrateMaterialID(),
-				Renderer.GetCubeMeshID(),
-				Object.Transform.GetMatrix());
+			Renderer.SubmitModel(Object.ModelID, Object.Transform.GetMatrix());
 		}
 
 		Renderer.RenderFrame(BuildRenderView());

@@ -344,39 +344,32 @@ void FImGuiLayer::DrawObjects()
 
 void FImGuiLayer::AddObjectOnScene(FScene& InScene)
 {
-	ImGui::Separator();
-
 	// New objects spawn 10 units in front of the camera so they are immediately visible
 	const glm::vec3 CameraPos = InScene.MainCamera.GetTransform().Position;
 	const glm::vec3 CameraForwardVector = InScene.MainCamera.GetTransform().GetFrontVector();
-	const glm::vec3 SpawnObjectPos = CameraPos + CameraForwardVector * 10.0f;
-
-	FSceneListItem Item;
+	const glm::vec3 SpawnPosition = CameraPos + CameraForwardVector * 10.0f;
 
 	// NOTE: positional aggregate init - it depends on the field order of FSceneObject,
 	// so adding / reordering fields there will silently break these lines
+	ImGui::Separator();
 	if (ImGui::Button("Add Light"))
 	{
-		FLight Light{ "Light_", { SpawnObjectPos }, EObjectType::Light };
-		InScene.Lights.emplace_back(Light);
-
-		Item = CreateSceneListItem(Light.Object, InScene.Lights.size() - 1);
-		SceneItems.emplace_back(Item);
-
-		SelectedItemIndex = static_cast<int32_t>(SceneItems.size()) - 1; // Select a new one
+		const size_t Index = InScene.AddLight(SpawnPosition);
+		AddSceneItem(InScene.Lights[Index].Object, Index);
 	}
 
 	ImGui::SameLine();
 	if (ImGui::Button("Add Object"))
 	{
-		FObject Object{ "Object_", { SpawnObjectPos }, EObjectType::Object };
-		InScene.Objects.emplace_back(Object);
-
-		Item = CreateSceneListItem(Object, InScene.Objects.size() - 1);
-		SceneItems.emplace_back(Item);
-
-		SelectedItemIndex = static_cast<int32_t>(SceneItems.size()) - 1; // Select a new one
+		const size_t Index = InScene.AddObject(SpawnPosition);
+		AddSceneItem(InScene.Objects[Index], Index);
 	}
+}
+
+void FImGuiLayer::AddSceneItem(const FObject& InObject, const size_t InIndex)
+{
+	SceneItems.emplace_back(CreateSceneListItem(InObject, InIndex));
+	SelectedItemIndex = static_cast<int32_t>(SceneItems.size()) - 1; // Select a new one
 }
 
 void FImGuiLayer::RemoveObjectOnScene(FScene& InScene)
@@ -392,39 +385,37 @@ void FImGuiLayer::RemoveObjectOnScene(FScene& InScene)
 	ImGui::BeginDisabled(bCannotRemove);
 	if (ImGui::Button("Remove Object"))
 	{
-		const uint32_t RemovedIndex = SceneItems[SelectedItemIndex].Index;
+		const size_t RemovedIndex = SceneItems[SelectedItemIndex].Index;
 		const EEditorItemType RemovedType = SceneItems[SelectedItemIndex].Type;
+		bool bIsRemoved = false;
 
 		switch (RemovedType)
 		{
 			case EEditorItemType::Light:
 			{
-				if (RemovedIndex < InScene.Lights.size())
-				{
-					InScene.Lights.erase(InScene.Lights.begin() + RemovedIndex);
-				}
+				bIsRemoved = InScene.RemoveLight(RemovedIndex);
 				break;
 			}
 			case EEditorItemType::Object:
 			{
-				if (RemovedIndex < InScene.Objects.size())
-				{
-					InScene.Objects.erase(InScene.Objects.begin() + RemovedIndex);
-				}
+				bIsRemoved = InScene.RemoveObject(RemovedIndex);
 				break;
 			}
 		}
 
-		// Removing an entry from the UI list
-		SceneItems.erase(SceneItems.begin() + SelectedItemIndex);
+		if (bIsRemoved)
+		{
+			// Removing an entry from the UI list
+			SceneItems.erase(SceneItems.begin() + SelectedItemIndex);
+		}
 
 		// We update the indexes of all remaining elements of the same type
-		for (auto& Item : SceneItems)
+		for (auto& [BasePrefix, DisplayName, Index, Type] : SceneItems)
 		{
-			if (Item.Type == RemovedType && Item.Index > RemovedIndex)
+			if (Type == RemovedType && Index > RemovedIndex)
 			{
-				--Item.Index;
-				Item.DisplayName = Item.BasePrefix + std::to_string(Item.Index);
+				--Index;
+				DisplayName = BasePrefix + std::to_string(Index);
 			}
 		}
 

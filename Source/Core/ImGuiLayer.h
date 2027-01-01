@@ -76,6 +76,7 @@ private:
 	// --- Scene panels ---
 	void DrawObjects();
 	void AddObjectOnScene(FScene& InScene);
+	void AddSceneItem(const FObject& InObject, size_t InIndex);
 	void RemoveObjectOnScene(FScene& InScene);
 
 	// --- Global settings panels ---

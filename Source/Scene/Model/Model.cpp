@@ -151,7 +151,7 @@ FMesh FModel::ProcessMesh(const aiMesh* InMesh, const aiScene* InScene)
 	return FMesh(std::move(Vertices), std::move(Indices));
 }
 
-std::vector<FTexture> FModel::LoadMaterialTextures(const aiMaterial* InMaterial, ETextureType InType)
+std::vector<FTexture> FModel::LoadMaterialTextures(const aiMaterial* InMaterial, const ETextureType InType)
 {
 	std::vector<FTexture> Result;
 	const aiTextureType AiType = ToAssimpType(InType);

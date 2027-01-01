@@ -13,6 +13,7 @@ struct FObject
 {
 	std::string Prefix = "Object_";
 	FTransform Transform;
+	uint16_t ModelID = UINT16_MAX;
 	EObjectType ObjectType = EObjectType::Object;
 	float BoundingRadius = 0.4f;
 };
@@ -27,7 +28,7 @@ enum class ELightType : uint8_t
 
 struct FLight
 {
-	FObject Object{ "Light_", {}, EObjectType::Light };
+	FObject Object{ "Light_", {}, UINT16_MAX, EObjectType::Light };
 
 	glm::vec3 Color = { 1.0f, 1.0f, 1.0f };
 
